@@ -49,8 +49,9 @@
                 "data": {
                     "token": "Token",
                     "topic_prefix": "MQTT-Topic-Präfix",
-                    "smartmeter_http_poll": "SmartMeter per HTTP abfragen (Spannung, Strom, Blindleistung, …)",
-                    "smartmeter_poll_interval": "SmartMeter-Abfrageintervall (Sekunden)"
+                    "smartmeter_http_poll": "SmartMeter 3P (HTO907A) per HTTP abfragen (Spannung, Strom, Blindleistung, …)",
+                    "sm1p_http_poll": "SmartMeter 1P (HTO906A) per HTTP abfragen (Spannung, Strom, Leistung, …)",
+                    "smartmeter_poll_interval":"SmartMeter-Abfrageintervall (Sekunden)"
                 }
             }
         }
@@ -489,7 +490,17 @@
             "http_sm_power_factor_l1":   {"name": "L1-Leistungsfaktor"},
             "http_sm_power_factor_l2":   {"name": "L2-Leistungsfaktor"},
             "http_sm_power_factor_l3":   {"name": "L3-Leistungsfaktor"},
-            "http_sm_frequency":         {"name": "Netzfrequenz"}
+            "http_sm_frequency":         {"name": "Netzfrequenz"},
+
+            "http_sm1p_voltage":        {"name": "Spannung"},
+            "http_sm1p_current":        {"name": "Strom"},
+            "http_sm1p_power":          {"name": "Leistung"},
+            "http_sm1p_reactive_power": {"name": "Blindleistung"},
+            "http_sm1p_apparent_power": {"name": "Scheinleistung"},
+            "http_sm1p_power_factor":   {"name": "Leistungsfaktor"},
+            "http_sm1p_frequency":      {"name": "Netzfrequenz"},
+            "http_sm1p_energy_import":  {"name": "Bezogene Energie"},
+            "http_sm1p_energy_export":  {"name": "Eingespeiste Energie"}
         }
     }
 }

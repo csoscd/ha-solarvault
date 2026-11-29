@@ -41,6 +41,8 @@ def coordinator():
     coord._type2_live_seen = {}
     coord._http_sm_sensor_sns_created = set()
     coord._smartmeter_http_task = None
+    coord._http_sm1p_sensor_sns_created = set()
+    coord._sm1p_http_task = None
     coord._mqtt_unsubscribers = []
     coord._topic_status_wildcard = "hb/device/+/status"
     coord._topic_event_wildcard = "hb/device/+/event"
