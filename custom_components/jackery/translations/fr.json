@@ -49,7 +49,8 @@
                 "data": {
                     "token": "Token",
                     "topic_prefix": "Préfixe de topic MQTT",
-                    "smartmeter_http_poll": "Interroger le SmartMeter via HTTP (tension, courant, puissance réactive, …)",
+                    "smartmeter_http_poll": "Interroger le SmartMeter 3P (HTO907A) via HTTP (tension, courant, puissance réactive, …)",
+                    "sm1p_http_poll": "Interroger le SmartMeter 1P (HTO906A) via HTTP (tension, courant, puissance, …)",
                     "smartmeter_poll_interval": "Intervalle d'interrogation du SmartMeter (secondes)"
                 }
             }
@@ -489,7 +490,17 @@
             "http_sm_power_factor_l1":   {"name": "Facteur de puissance L1"},
             "http_sm_power_factor_l2":   {"name": "Facteur de puissance L2"},
             "http_sm_power_factor_l3":   {"name": "Facteur de puissance L3"},
-            "http_sm_frequency":         {"name": "Fréquence du réseau"}
+            "http_sm_frequency":         {"name": "Fréquence du réseau"},
+
+            "http_sm1p_voltage":        {"name": "Tension"},
+            "http_sm1p_current":        {"name": "Courant"},
+            "http_sm1p_power":          {"name": "Puissance"},
+            "http_sm1p_reactive_power": {"name": "Puissance réactive"},
+            "http_sm1p_apparent_power": {"name": "Puissance apparente"},
+            "http_sm1p_power_factor":   {"name": "Facteur de puissance"},
+            "http_sm1p_frequency":      {"name": "Fréquence du réseau"},
+            "http_sm1p_energy_import":  {"name": "Énergie importée"},
+            "http_sm1p_energy_export":  {"name": "Énergie exportée"}
         }
     }
 }

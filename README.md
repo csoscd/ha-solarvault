@@ -6,7 +6,7 @@
 
 > **⚠️ This is a fork of the original [Jackery-Official/jackery](https://github.com/Jackery-Official/jackery) integration.**
 > 
-> This fork adds fixes and additional sensors specifically tested with the **Jackery SolarVault 3 Pro Max**, the **Jackery SmartMeter 3P (HTO907A)** and the **Shelly Pro 3EM** (as Jackery CT sub-device). All credits for the original implementation go to the original authors.
+> This fork adds fixes and additional sensors specifically tested with the **Jackery SolarVault 3 Pro Max**, the **Jackery SmartMeter 3P (HTO907A)**, the **Jackery SmartMeter 1P (HTO906A)** and the **Shelly Pro 3EM** (as Jackery CT sub-device). All credits for the original implementation go to the original authors.
 >
 > Changes in this fork are tracked in the [commit history](https://github.com/csoscd/ha-solarvault/commits/main). Bug reports and improvements relating to this fork can be filed [here](https://github.com/csoscd/ha-solarvault/issues); for general Jackery integration issues please use the [original repository](https://github.com/Jackery-Official/jackery/issues).
 
@@ -242,6 +242,28 @@ Every push and pull request runs three GitHub Actions jobs automatically:
 | **Validate** | HACS validation, Hassfest validation |
 
 [Dependabot](https://docs.github.com/en/code-security/dependabot) is configured to keep GitHub Actions versions up to date (weekly, Mondays).
+
+---
+
+### What's new in v2.6.0
+
+- **HTTP polling for Jackery SmartMeter 1P / HTO906A (issue #34):**
+  The HTO906A (`devType=3, subType=4`, single-phase) does not send measurement data via MQTT when the
+  SolarVault routes it through the Jackery cloud (`commMode=2`). The integration can now poll the device's
+  local HTTP API (`GET /api/measurement`) directly — independent of `commMode` — when the new option
+  **"Poll SmartMeter 1P (HTO906A) via HTTP"** is enabled.
+
+  Nine new sensors per HTO906A: Voltage, Current, Power, Reactive Power, Apparent Power, Power Factor,
+  Grid Frequency, Energy Import, Energy Export. The poll interval is shared with the existing HTO907A
+  HTTP poll option.
+
+  To enable: Settings → Devices & Services → Jackery → ⚙ Configure →
+  enable "Poll SmartMeter 1P (HTO906A) via HTTP".
+
+**Who is affected:** Users with a Jackery HTO906A (single-phase SmartMeter) paired to the SolarVault
+who do not receive measurement data via MQTT.
+
+**Upgrade notes:** HA restart required (new translation keys). Integration reload is not sufficient.
 
 ---
 

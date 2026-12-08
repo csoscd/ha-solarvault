@@ -49,7 +49,8 @@
                 "data": {
                     "token": "Token",
                     "topic_prefix": "MQTT Topic Prefix",
-                    "smartmeter_http_poll": "Poll SmartMeter via HTTP (voltage, current, reactive power, …)",
+                    "smartmeter_http_poll": "Poll SmartMeter 3P (HTO907A) via HTTP (voltage, current, reactive power, …)",
+                    "sm1p_http_poll": "Poll SmartMeter 1P (HTO906A) via HTTP (voltage, current, power, …)",
                     "smartmeter_poll_interval": "SmartMeter poll interval (seconds)"
                 }
             }
@@ -489,7 +490,17 @@
             "http_sm_power_factor_l1":   {"name": "L1 Power Factor"},
             "http_sm_power_factor_l2":   {"name": "L2 Power Factor"},
             "http_sm_power_factor_l3":   {"name": "L3 Power Factor"},
-            "http_sm_frequency":         {"name": "Grid Frequency"}
+            "http_sm_frequency":         {"name": "Grid Frequency"},
+
+            "http_sm1p_voltage":        {"name": "Voltage"},
+            "http_sm1p_current":        {"name": "Current"},
+            "http_sm1p_power":          {"name": "Power"},
+            "http_sm1p_reactive_power": {"name": "Reactive Power"},
+            "http_sm1p_apparent_power": {"name": "Apparent Power"},
+            "http_sm1p_power_factor":   {"name": "Power Factor"},
+            "http_sm1p_frequency":      {"name": "Grid Frequency"},
+            "http_sm1p_energy_import":  {"name": "Energy Import"},
+            "http_sm1p_energy_export":  {"name": "Energy Export"}
         }
     }
 }

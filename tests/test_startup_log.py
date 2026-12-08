@@ -56,6 +56,8 @@ def _make_coordinator(*, device_sn: str = "TESTSN001", fork_version: str = "2.5.
     coord._type2_live_seen = {}
     coord._http_sm_sensor_sns_created = set()
     coord._smartmeter_http_task = None
+    coord._http_sm1p_sensor_sns_created = set()
+    coord._sm1p_http_task = None
     coord._mqtt_unsubscribers = []
     coord._topic_status_wildcard = "hb/device/+/status"
     coord._topic_event_wildcard = "hb/device/+/event"
@@ -345,6 +347,7 @@ async def test_repair_issue_deleted_on_stop():
     coord._silence_issue_created = True
     coord._data_task = None
     coord._smartmeter_http_task = None
+    coord._sm1p_http_task = None
 
     with patch("custom_components.jackery.sensor.ir") as mock_ir:
         await coord.async_stop()

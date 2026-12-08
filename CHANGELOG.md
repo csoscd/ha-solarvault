@@ -5,6 +5,43 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2.6.0] – 2026-11-29
+
+### Added
+
+- **HTTP polling for Jackery SmartMeter 1P / HTO906A (issue #34):** The HTO906A
+  (`devType=3, subType=4`, single-phase) does not send measurement data via MQTT when in
+  cloud mode (`commMode=2`). The integration can now poll its local HTTP API directly
+  (`GET /api/measurement`) — independent of `commMode` — when the new option
+  **"Poll SmartMeter 1P (HTO906A) via HTTP"** is enabled in the integration options
+  (Settings → Devices & Services → Jackery → ⚙ Configure).
+
+  Nine new sensors per HTO906A:
+
+  | Sensor | HTTP field | Unit |
+  |---|---|---|
+  | Voltage | `volt` | V |
+  | Current | `curr` | A |
+  | Power | `power` | W (negative = export) |
+  | Reactive Power | `rep` | VAr |
+  | Apparent Power | `ap` | VA |
+  | Power Factor | `fact` | – (×0.001) |
+  | Grid Frequency | `freq` | Hz |
+  | Energy Import | `engy` | kWh |
+  | Energy Export | `engyo` | kWh |
+
+  The poll interval is shared with the existing HTO907A HTTP poll option
+  ("SmartMeter poll interval"). The HTO906A must be reachable at its local IP
+  (`wip` from the MQTT type-101 metadata).
+
+### Upgrade notes
+
+- **HA restart required** (new translation keys). Integration reload is not sufficient.
+- **Who is affected:** Users with a Jackery HTO906A (single-phase SmartMeter) paired to
+  the SolarVault. Enable the new option to get sensor data regardless of `commMode`.
+
+---
+
 ## [2.5.7] – 2026-11-18
 
 ### Fixed

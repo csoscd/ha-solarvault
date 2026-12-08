@@ -1141,6 +1141,18 @@ SMARTMETER_HTTP_SENSOR_CONFIGS: dict[str, dict] = {
     "frequency":         {"key": "freq",  "unit": UnitOfFrequency.HERTZ,                 "device_class": SensorDeviceClass.FREQUENCY,     "state_class": SensorStateClass.MEASUREMENT, "icon": "mdi:sine-wave"},
 }
 
+SMARTMETER_1P_HTTP_SENSOR_CONFIGS: dict[str, dict] = {
+    "voltage":        {"key": "volt",  "unit": UnitOfElectricPotential.VOLT,            "device_class": SensorDeviceClass.VOLTAGE,        "state_class": SensorStateClass.MEASUREMENT,    "icon": "mdi:lightning-bolt"},
+    "current":        {"key": "curr",  "unit": UnitOfElectricCurrent.AMPERE,            "device_class": SensorDeviceClass.CURRENT,        "state_class": SensorStateClass.MEASUREMENT,    "icon": "mdi:current-ac"},
+    "power":          {"key": "power", "unit": UnitOfPower.WATT,                        "device_class": SensorDeviceClass.POWER,          "state_class": SensorStateClass.MEASUREMENT,    "icon": "mdi:home-lightning-bolt"},
+    "reactive_power": {"key": "rep",   "unit": UnitOfReactivePower.VOLT_AMPERE_REACTIVE, "device_class": SensorDeviceClass.REACTIVE_POWER, "state_class": SensorStateClass.MEASUREMENT,    "icon": "mdi:sine-wave"},
+    "apparent_power": {"key": "ap",    "unit": UnitOfApparentPower.VOLT_AMPERE,         "device_class": SensorDeviceClass.APPARENT_POWER, "state_class": SensorStateClass.MEASUREMENT,    "icon": "mdi:flash"},
+    "power_factor":   {"key": "fact",  "unit": None, "scale": 0.001,                   "device_class": SensorDeviceClass.POWER_FACTOR,  "state_class": SensorStateClass.MEASUREMENT,    "icon": "mdi:angle-acute"},
+    "frequency":      {"key": "freq",  "unit": UnitOfFrequency.HERTZ,                  "device_class": SensorDeviceClass.FREQUENCY,     "state_class": SensorStateClass.MEASUREMENT,    "icon": "mdi:sine-wave"},
+    "energy_import":  {"key": "engy",  "unit": UnitOfEnergy.KILO_WATT_HOUR,            "device_class": SensorDeviceClass.ENERGY,        "state_class": SensorStateClass.TOTAL_INCREASING, "icon": "mdi:transmission-tower-import"},
+    "energy_export":  {"key": "engyo", "unit": UnitOfEnergy.KILO_WATT_HOUR,            "device_class": SensorDeviceClass.ENERGY,        "state_class": SensorStateClass.TOTAL_INCREASING, "icon": "mdi:transmission-tower-export"},
+}
+
 
 def plug_comm_mode(item: dict) -> int | None:
     """Read plug commMode (1=local, 2=cloud)."""
@@ -1379,6 +1391,10 @@ class JackeryDataCoordinator:
         self._smartmeter_http_task: asyncio.Task[None] | None = None
         self._http_sm_sensor_sns_created: set[str] = set()
 
+        # SmartMeter 1P (HTO906A) HTTP polling
+        self._sm1p_http_task: asyncio.Task[None] | None = None
+        self._http_sm1p_sensor_sns_created: set[str] = set()
+
         # Timestamps of the last live (type-2 / type-107) write for each field
         # in _TYPE106_LIVE_PREFERRED. Used to give live readings priority over
         # type-106 snapshots for OFFLINE_TIMEOUT seconds.
@@ -1471,6 +1487,9 @@ class JackeryDataCoordinator:
             if entry and entry.options.get("smartmeter_http_poll", False):
                 self._smartmeter_http_task = asyncio.create_task(self._smartmeter_http_poll_loop())
                 _LOGGER.info("SmartMeter HTTP polling enabled (interval=%ds)", entry.options.get("smartmeter_poll_interval", 10))
+            if entry and entry.options.get("sm1p_http_poll", False):
+                self._sm1p_http_task = asyncio.create_task(self._sm1p_http_poll_loop())
+                _LOGGER.info("SmartMeter 1P HTTP polling enabled (interval=%ds)", entry.options.get("smartmeter_poll_interval", 10))
 
         except Exception as e:
             _LOGGER.error(f"Failed to start coordinator: {e}")
@@ -1489,6 +1508,12 @@ class JackeryDataCoordinator:
             self._smartmeter_http_task.cancel()
             try:
                 await self._smartmeter_http_task
+            except asyncio.CancelledError:
+                pass
+        if self._sm1p_http_task and not self._sm1p_http_task.done():
+            self._sm1p_http_task.cancel()
+            try:
+                await self._sm1p_http_task
             except asyncio.CancelledError:
                 pass
         for unsub in self._mqtt_unsubscribers:
@@ -2635,6 +2660,107 @@ class JackeryDataCoordinator:
             if entity is not None and hasattr(entity, "mark_http_unavailable"):
                 entity.mark_http_unavailable()
 
+    def _find_sm1p_ip_and_sn(self) -> tuple[str | None, str | None]:
+        """Find SmartMeter HTO906A IP and SN from MQTT cache (cts list, devType=3, subType=4)."""
+        cts = self._data_cache.get("cts") or []
+        for item in cts:
+            if isinstance(item, dict) and item.get("devType") == 3 and item.get("subType") == 4:
+                ip = item.get("wip")
+                sn = item.get("deviceSn") or item.get("sn")
+                if ip and sn:
+                    return str(ip), str(sn)
+        return None, None
+
+    async def _sm1p_http_poll_loop(self) -> None:
+        """Poll SmartMeter HTO906A HTTP API for sensor data (single-phase)."""
+        entry = self.hass.config_entries.async_get_entry(self.config_entry_id)
+        poll_interval: int = entry.options.get("smartmeter_poll_interval", 10) if entry else 10
+        session = async_get_clientsession(self.hass)
+        _FAILURE_THRESHOLD = 3
+        consecutive_failures = 0
+        last_sm_sn: str | None = None
+
+        _LOGGER.info("SmartMeter 1P HTTP poll loop started (interval=%ds)", poll_interval)
+
+        while True:
+            try:
+                ip, sm_sn = self._find_sm1p_ip_and_sn()
+                if not ip or not sm_sn:
+                    await asyncio.sleep(30)
+                    continue
+
+                last_sm_sn = sm_sn
+                url = f"http://{ip}/api/measurement"
+                success = False
+                try:
+                    async with session.get(url, timeout=aiohttp.ClientTimeout(total=5)) as resp:
+                        if resp.status == 200:
+                            data = await resp.json(content_type=None)
+                            if sm_sn not in self._http_sm1p_sensor_sns_created:
+                                await self._create_sm1p_http_sensors(sm_sn)
+                                self._http_sm1p_sensor_sns_created.add(sm_sn)
+                            self._distribute_sm1p_http_data(sm_sn, data)
+                            success = True
+                        else:
+                            _LOGGER.debug("SmartMeter 1P HTTP %d from %s", resp.status, url)
+                except (aiohttp.ClientError, TimeoutError) as e:
+                    _LOGGER.debug("SmartMeter 1P HTTP poll failed (%s): %s", ip, e)
+
+                if success:
+                    consecutive_failures = 0
+                else:
+                    consecutive_failures += 1
+                    if consecutive_failures == _FAILURE_THRESHOLD:
+                        _LOGGER.warning(
+                            "SmartMeter 1P HTTP unreachable for %d polls — marking sensors unavailable",
+                            _FAILURE_THRESHOLD,
+                        )
+                        self._mark_sm1p_http_sensors_unavailable(sm_sn)
+
+                await asyncio.sleep(poll_interval)
+
+            except asyncio.CancelledError:
+                break
+            except Exception as e:
+                _LOGGER.error("SmartMeter 1P HTTP poll loop error: %s", e)
+                await asyncio.sleep(poll_interval)
+
+        if last_sm_sn:
+            self._mark_sm1p_http_sensors_unavailable(last_sm_sn)
+        _LOGGER.info("SmartMeter 1P HTTP poll loop stopped")
+
+    async def _create_sm1p_http_sensors(self, sm_sn: str) -> None:
+        """Create JackerySmartMeter1PHttpSensor entities for the given SmartMeter 1P SN."""
+        if not self.add_entities_callback:
+            return
+        new_entities = [
+            JackerySmartMeter1PHttpSensor(
+                sm_sn=sm_sn,
+                sensor_key=sensor_key,
+                sensor_config=sensor_config,
+                coordinator=self,
+                config_entry_id=self.config_entry_id,
+            )
+            for sensor_key, sensor_config in SMARTMETER_1P_HTTP_SENSOR_CONFIGS.items()
+        ]
+        self.add_entities_callback(new_entities)
+        _LOGGER.info("Created %d SmartMeter 1P HTTP sensor entities for SN %s", len(new_entities), sm_sn)
+
+    def _distribute_sm1p_http_data(self, sm_sn: str, data: dict) -> None:
+        """Push HTTP measurement data to registered SmartMeter 1P HTTP sensor entities."""
+        for sensor_key in SMARTMETER_1P_HTTP_SENSOR_CONFIGS:
+            entity_id = f"http_sm1p_{sm_sn}_{sensor_key}"
+            entity = self._sensors.get(entity_id)
+            if entity is not None and hasattr(entity, "_update_from_http"):
+                entity._update_from_http(data)
+
+    def _mark_sm1p_http_sensors_unavailable(self, sm_sn: str) -> None:
+        """Mark all HTTP SmartMeter 1P sensors as unavailable."""
+        for sensor_key in SMARTMETER_1P_HTTP_SENSOR_CONFIGS:
+            entity = self._sensors.get(f"http_sm1p_{sm_sn}_{sensor_key}")
+            if entity is not None and hasattr(entity, "mark_http_unavailable"):
+                entity.mark_http_unavailable()
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -3149,6 +3275,73 @@ class JackerySmartMeterHttpSensor(SensorEntity):
 
     async def async_will_remove_from_hass(self) -> None:
         self._coordinator.unregister_sensor(f"http_{self._sm_sn}_{self._sensor_key}")
+        await super().async_will_remove_from_hass()
+
+    def _update_from_http(self, data: dict) -> None:
+        field_key = self._sensor_config.get("key")
+        val = data.get(field_key)
+        if val is None:
+            return
+        scale = self._sensor_config.get("scale", 1)
+        try:
+            self._attr_native_value = float(val) * scale
+            self._attr_available = True
+            self.async_write_ha_state()
+        except (TypeError, ValueError):
+            pass
+
+    def mark_http_unavailable(self) -> None:
+        """Mark sensor unavailable (called after repeated HTTP failures)."""
+        if self._attr_available:
+            self._attr_available = False
+            self.async_write_ha_state()
+
+
+class JackerySmartMeter1PHttpSensor(SensorEntity):
+    """Sensor populated via HTTP polling of the SmartMeter HTO906A (single-phase) API."""
+
+    def __init__(
+        self,
+        sm_sn: str,
+        sensor_key: str,
+        sensor_config: dict,
+        coordinator: JackeryDataCoordinator,
+        config_entry_id: str,
+    ) -> None:
+        self._sm_sn = sm_sn
+        self._sensor_key = sensor_key
+        self._sensor_config = sensor_config
+        self._coordinator = coordinator
+
+        self._attr_translation_key = f"http_sm1p_{sensor_key}"
+        self._attr_has_entity_name = True
+        self._attr_native_unit_of_measurement = sensor_config.get("unit")
+        self._attr_device_class = sensor_config.get("device_class")
+        self._attr_state_class = sensor_config.get("state_class")
+        self._attr_icon = sensor_config.get("icon")
+        self._attr_available = False
+
+        self._attr_unique_id = f"jackery_{coordinator._device_sn}_http_sm1p_{sm_sn}_{sensor_key}"
+
+        main_device_id = coordinator._device_sn or config_entry_id
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, f"sub_{sm_sn}")},
+            "via_device": (DOMAIN, main_device_id),
+            "name": f"Jackery SmartMeter {sm_sn}",
+            "manufacturer": "Jackery",
+            "model": "SmartMeter HTO906A",
+        }
+
+    @property
+    def should_poll(self) -> bool:
+        return False
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self._coordinator.register_sensor(f"http_sm1p_{self._sm_sn}_{self._sensor_key}", self)
+
+    async def async_will_remove_from_hass(self) -> None:
+        self._coordinator.unregister_sensor(f"http_sm1p_{self._sm_sn}_{self._sensor_key}")
         await super().async_will_remove_from_hass()
 
     def _update_from_http(self, data: dict) -> None:

@@ -249,7 +249,7 @@ These sensors belong to the SmartMeter sub-device. Their entity IDs include the 
 
 ### Additional sensors via HTTP (optional, v2.4.0+)
 
-Enable via Options Flow (Settings → Devices & Services → Jackery → ⚙ Configure → "Poll SmartMeter via HTTP").
+Enable via Options Flow (Settings → Devices & Services → Jackery → ⚙ Configure → "Poll SmartMeter 3P (HTO907A) via HTTP").
 
 These sensors use the SmartMeter's local HTTP API (`GET /api/measurement`, no authentication). The SmartMeter's IP is learned from the `wip` MQTT field automatically. Unique IDs use the pattern `jackery_{device_sn}_http_sm_{smartmeter_sn}_{key}`.
 
@@ -278,6 +278,49 @@ These sensors use the SmartMeter's local HTTP API (`GET /api/measurement`, no au
 > (`tPhasePw`, `aPhasePw`, etc.) are absent — all power sensors show the last known value.
 > **Fix:** Restart the SolarVault (via the Jackery app or the `Reboot` button entity) to
 > force the SmartMeter back to LAN mode.
+
+---
+
+## SmartMeter 1P sensors (HTO906A, devType=3, subType=4)
+
+The HTO906A is a single-phase SmartMeter (`JA-IOT1PA`, `type:4002`). It appears in MQTT type-101
+messages with metadata only — **no measurement fields are present via MQTT** (the SolarVault polls
+the HTO906A over HTTP instead). Enable HTTP polling under Options to get sensor data.
+
+### Diagnostics (via MQTT type-101)
+
+| Entity name | entity_id | MQTT field | Notes |
+|---|---|---|---|
+| Communication Mode | `sensor.jackery_{smartmeter_sn}_communication_mode` | `commMode` | `lan` / `cloud` |
+| Communication State | `sensor.jackery_{smartmeter_sn}_communication_state` | `commState` | `online` / `offline` |
+| IP Address | `sensor.jackery_{smartmeter_sn}_ip_address` | `wip` | HTO906A IP on the local network |
+
+### Sensors via HTTP (v2.6.0+, optional)
+
+Enable via Options Flow (Settings → Devices & Services → Jackery → ⚙ Configure →
+"Poll SmartMeter 1P (HTO906A) via HTTP").
+
+The SmartMeter's IP is learned from the `wip` MQTT field automatically.
+Unique IDs use the pattern `jackery_{device_sn}_http_sm1p_{smartmeter_sn}_{key}`.
+
+| Entity name | entity_id | HTTP field | Notes |
+|---|---|---|---|
+| Voltage | `sensor.jackery_{smartmeter_sn}_voltage` | `volt` | V |
+| Current | `sensor.jackery_{smartmeter_sn}_current` | `curr` | A |
+| Power | `sensor.jackery_{smartmeter_sn}_power` | `power` | W (negative = export) |
+| Reactive Power | `sensor.jackery_{smartmeter_sn}_reactive_power` | `rep` | VAr |
+| Apparent Power | `sensor.jackery_{smartmeter_sn}_apparent_power` | `ap` | VA |
+| Power Factor | `sensor.jackery_{smartmeter_sn}_power_factor` | `fact` × 0.001 | – |
+| Grid Frequency | `sensor.jackery_{smartmeter_sn}_grid_frequency` | `freq` | Hz |
+| Energy Import | `sensor.jackery_{smartmeter_sn}_energy_import` | `engy` | kWh |
+| Energy Export | `sensor.jackery_{smartmeter_sn}_energy_export` | `engyo` | kWh |
+
+> **Note:** The `Power` field can be negative (export). Unlike the HTO907A, there are no per-phase
+> fields — the HTO906A is single-phase.
+
+> **commMode: `cloud` means no MQTT measurement data**
+> The HTO906A does not send power values via MQTT regardless of `commMode` — the SolarVault always
+> polls it over HTTP. If HTTP polling is disabled, no measurement data is available at all.
 
 ---
 
