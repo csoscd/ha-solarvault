@@ -22,6 +22,11 @@ Includes everything of the 2.8.0 pre-release (cell temperature and voltage).
 - New installations get rarely needed entities disabled. Entities you already have are not changed.
   [How to enable one](README.md#disabled-entities)
 
+**Please note**
+- Schedules and the *Default Output Power* are written to the flash memory of the device. Automations which change
+  them very often can wear it out (found by firmware analysis, added to the documentation after the release).
+  [Details](README.md#do-not-write-too-often-flash-wear)
+
 **You need to act**
 - The former sensor "Storm Warning" is now a switch. Check your dashboards and automations.
 
