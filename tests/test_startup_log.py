@@ -40,6 +40,8 @@ def _make_coordinator(*, device_sn: str = "TESTSN001", fork_version: str = "2.5.
     coord._subdevice_missing_since = {}
     coord._subdevice_last_seen = {}
     coord._expansion_battery_sns = set()
+    coord._battery_pack_sns = set()
+    coord._battery_pack_last_seen = {}
     coord._start_time = time.time()
     coord._poll_105_counter = 0
     coord._device_type = None

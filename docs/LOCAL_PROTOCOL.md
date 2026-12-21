@@ -88,6 +88,7 @@ Sent approximately every **11 seconds** on the `/status` topic. Contains all rea
 > **Note on `batInPw`/`batOutPw`:** These reflect only the host unit's ADC measurement (BEMS0002 STM32H7).
 > The BP2500's power is tracked by the BP2500's own Coulomb Counter and is **not** included in
 > these fields — they can diverge by 200–300 W when the expansion pack is actively charging.
+> Power and SOC per expansion pack are available via the `devType=1` poll (§7.4).
 
 ### 3.2 Solar (PV)
 
@@ -220,10 +221,9 @@ factor of **×0.01** to convert to kWh.
 | `inEgy` | kWh | Cumulative energy charged into BP2500 |
 | `outEgy` | kWh | Cumulative energy discharged from BP2500 |
 
-Both values come directly from the BP2500's on-board Coulomb Counter — fully reliable. Individual
-BP2500 SOC (`tSoc`) is transmitted internally to the main unit via CAN1/NORTH bus and merged into
-the combined `soc` field; it is **never published separately via MQTT** (architectural firmware
-decision, not a missing feature).
+Both values come directly from the BP2500's on-board Coulomb Counter — fully reliable. The type-2 and
+type-23 messages only carry the combined `soc`; SOC and power per pack are returned by the `devType=1`
+poll (§7.4).
 
 ---
 
@@ -362,7 +362,7 @@ community capture with `commMode=2`. Measurements are available over its local H
 ### 7.4 Battery Packs (`devType=1`)
 
 Answer to a type-100 poll with `{"devType": 1}`, observed on SV3 Pro Max with two BP2500 (2026-12-21).
-The integration does **not** poll or evaluate this yet.
+Polled and evaluated by the integration since v2.7.0.
 
 ```json
 {"type": 101, "body": {"cmd": 110, "devType": 1, "batteryPacks": [

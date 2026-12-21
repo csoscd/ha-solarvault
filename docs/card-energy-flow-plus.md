@@ -53,6 +53,9 @@ SolarVault main unit **only** — expansion batteries like the BP2500 are not in
 (PV + grid import − AC output − EPS output) and covers all connected battery units.
 **Use this one for dashboards in multi-unit setups.**
 
+Single expansion batteries have their own `sensor.jackery_battery_{sn}_soc`, `..._charge_power` and
+`..._discharge_power` sensors (v2.7.0+).
+
 `sensor.jackery_bms_soc` reports the combined BMS state of charge across the entire battery stack
 and should be preferred over `sensor.jackery_battery_soc` in multi-unit setups.
 

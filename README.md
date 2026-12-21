@@ -25,6 +25,7 @@
 - Periodic data requests every **10 seconds**
 - Real-time **power sensors** (W) and cumulative **energy sensors** (kWh)
 - **Battery SoC** in percent with proper scaling
+- **Per expansion battery (BP2500)**: SOC, charge and discharge power, charged and discharged energy
 - Ready-to-use example configuration for **Energy Flow Card Plus**
 
 ### What it looks like
@@ -133,6 +134,11 @@ Restarting the SolarVault (via the Jackery app or directly on the device) causes
 ---
 
 ### Changes vs. the original
+
+#### Expansion batteries (BP2500)
+
+Each battery appears as its own device with SOC, Charge Power, Discharge Power (since v2.7.0, `devType=1` poll),
+Charge Energy and Discharge Energy (type-23).
 
 #### New sensors (SolarVault 3 Pro Max)
 
@@ -251,12 +257,18 @@ Every push and pull request runs three GitHub Actions jobs automatically:
 
 ---
 
-### Unreleased
+### What's new in v2.7.0
 
+- **Live values for expansion batteries (BP2500):** SOC, charge power and discharge power per battery.
+  The integration now asks the SolarVault for them (type-100 poll with `devType=1`). The three sensors are only
+  created when your device answers; whether older firmware does is unknown. A battery which stops answering is
+  shown as unavailable after 60 s, the energy counters stay available.
 - **No more deprecation warnings from the device registry:** replaced `async_get_device` and direct access to
   `device_registry.devices`, both removed in Home Assistant 2027.
 - **Stable SmartMeter model name:** MQTT and HTTP entities now report the same model
   (`SmartMeter HTO907A` / `SmartMeter HTO906A`) instead of alternating with `Sub-device Type 3`.
+
+**Upgrade notes:** HA restart required (new translation keys).
 
 ---
 
@@ -423,6 +435,9 @@ Firmware reverse-engineering of the SolarVault 3 Pro Max (BEMS0002 / STM32H7) an
 the BP2500 BMS (HTP0013-BMS00002 / STM32 Cortex-M) confirmed the following, which
 are now reflected in the sensor descriptions:
 
+> **Update (v2.7.0):** the statements below about BP2500 power and SOC not being available apply to the regular
+> status and energy messages only. Both can be queried per battery with a `devType=1` poll.
+
 - **`battery_charge_power` / `battery_discharge_power` (batInPw / batOutPw):** Measure
   the **main SolarVault unit only**. The BP2500 has a separate Coulomb Counter that is
   not exposed as a real-time MQTT field. This explains the 200–300 W divergence observed
@@ -551,7 +566,7 @@ The "Max Feed-in Power (OnGrid)" entity (`maxOutPw`) was previously a Select wit
 
 #### Total Battery Power via energy balance
 
-`battery_charge_power` and `battery_discharge_power` cover the **main SolarVault unit only** — the MQTT protocol does not expose real-time power data for expansion batteries such as the BP2500 separately. This is an architectural limitation confirmed by firmware reverse-engineering (see v2.5.0 notes).
+`battery_charge_power` and `battery_discharge_power` cover the **main SolarVault unit only** — the MQTT protocol does not expose real-time power data for expansion batteries such as the BP2500 separately. This was believed to be an architectural limitation; since v2.7.0 the values per battery are queried separately.
 
 Two new sensors derive the **full-stack** battery power from the energy balance formula
 `PV + grid_import − AC_output − EPS_output`:

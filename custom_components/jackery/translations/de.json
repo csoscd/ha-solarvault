@@ -446,6 +446,9 @@
             "plug_energy": {
                 "name": "Energie"
             },
+            "expansion_battery_soc": {"name": "Ladezustand"},
+            "expansion_battery_charge_power": {"name": "Ladeleistung"},
+            "expansion_battery_discharge_power": {"name": "Entladeleistung"},
             "expansion_battery_charge_energy": {
                 "name": "Geladene Energie"
             },

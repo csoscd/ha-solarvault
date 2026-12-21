@@ -446,6 +446,9 @@
             "plug_energy": {
                 "name": "Énergie"
             },
+            "expansion_battery_soc": {"name": "État de charge"},
+            "expansion_battery_charge_power": {"name": "Puissance de charge"},
+            "expansion_battery_discharge_power": {"name": "Puissance de décharge"},
             "expansion_battery_charge_energy": {
                 "name": "Énergie de charge"
             },
