@@ -17,6 +17,7 @@ from .sensor import (
     plug_comm_mode,
     plug_mqtt_control_allowed,
     should_create_plug_switch,
+    via_device_info,
 )
 
 if TYPE_CHECKING:
@@ -120,7 +121,7 @@ class JackeryPlugSwitch(SwitchEntity):
         main_device_id = coordinator._device_sn or config_entry_id
         self._attr_device_info = {
             "identifiers": {(DOMAIN, f"sub_{plug_sn}")},
-            "via_device": (DOMAIN, main_device_id),
+            **via_device_info(coordinator.hass, config_entry_id, main_device_id),
             "name": f"Jackery Plug {plug_sn}",
             "manufacturer": "Jackery",
             "model": f"Sub-device Type {dev_type}",

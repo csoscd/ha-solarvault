@@ -185,10 +185,10 @@ or under **Settings → Devices & Services → Jackery → your device → entit
 |---|---|---|---|---|
 | Select | Work Mode | `select.jackery_{sn}_work_mode` | `workModel` | Eigenverbrauch / Benutzerdefiniert / Tarifmodus / KI-Modus |
 | Select | Auto Standby Mode | `select.jackery_{sn}_auto_standby_mode` | `autoStandby` | invalid / standby / on |
-| Select | Max Feed-in Power (OnGrid) | `select.jackery_{sn}_max_feed_in_power_ongrid` | `maxOutPw` | 800 / 1200 / 2500 W |
+| Number | Max Feed-in Power (OnGrid) | `number.jackery_{sn}_max_feed_in_power_ongrid` | `maxOutPw` | 0–2500 W in 10 W steps (house AC bus) |
 | Number | SOC Charge Limit | `number.jackery_{sn}_soc_charge_limit` | `socChgLimit` | 50–100 % (device-enforced) |
 | Number | SOC Discharge Limit | `number.jackery_{sn}_soc_discharge_limit` | `socDischgLimit` | 5–49 % (device-enforced) |
-| Number | SOC Force Charge Target | `number.jackery_{sn}_soc_force_charge_target` | `socForceChg` | 0–100 % |
+| Switch | Forced Charging | `switch.jackery_{sn}_forced_charging` | `socForceChg` | on / off |
 | Number | Default Output Power | `number.jackery_{sn}_default_output_power` | `defaultPw` | 0–200 W, Benutzerdefiniert mode |
 | Number | Max Feed Grid Power | `number.jackery_{sn}_max_feed_grid_power` | `maxFeedGrid` | 0–2500 W — limits export to the **public electricity grid** (not house supply); app label "Einspeiseleistungsgrenze". Distinct from Max Feed-in Power (OnGrid) which limits the house AC bus. Only visible when the device is actually exporting to the grid; in Eigenverbrauch mode with near-zero net export the limit appears inactive. |
 | Switch | Auto Standby Allowed | `switch.jackery_{sn}_auto_standby_allowed` | `isAutoStandby` | |
@@ -196,6 +196,13 @@ or under **Settings → Devices & Services → Jackery → your device → entit
 | Switch | Off-Grid Fallback | `switch.jackery_{sn}_off_grid_fallback` | `offGridDown` | Automatically activates EPS output on grid loss. Only effective when EPS Switch is off. |
 | Switch | Follow Meter Power | `switch.jackery_{sn}_follow_meter_power` | `isFollowMeterPw` | Only available in Benutzerdefiniert mode |
 | Button | Reboot | `button.jackery_{sn}_reboot` | `reboot=1` | Useful to restore SmartMeter LAN mode |
+
+---
+
+## Device hierarchy
+
+Sub-devices (SmartMeter, smart plug, CT) appear as their own devices in Home Assistant and are linked to the
+SolarVault device ("Connected via"). Expansion batteries are linked the same way.
 
 ---
 
@@ -391,7 +398,7 @@ Wenn du von der Original-Integration auf diesen Fork wechselst, ändern sich fol
 |---|---|---|
 | `sensor.jackery_{sn}_average_soc` | `sensor.jackery_{sn}_bms_soc` | Klarerer Name |
 | `sensor.jackery_{sn}_work_mode` | `select.jackery_{sn}_work_mode` | Ersetzt durch actionable Select |
-| `number.jackery_{sn}_max_output_power_ongrid` | `select.jackery_{sn}_max_feed_in_power_ongrid` | Nur 800/1200/2500 W gültig |
+| `number.jackery_{sn}_max_output_power_ongrid` | `number.jackery_{sn}_max_feed_in_power_ongrid` | Slider 0–2500 W in 10-W-Schritten |
 | `switch.jackery_{sn}_...` (unique_id Format) | … | Abweichendes unique_id Schema |
 
 Die Integration führt bei der ersten Einrichtung eine automatische Migration durch.
