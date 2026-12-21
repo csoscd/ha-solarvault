@@ -18,6 +18,15 @@
 
 ---
 
+### Disclaimer
+
+⚠️ **Use this integration at your own risk.** It is not made, checked or supported by Jackery. It is provided as is,
+without any warranty. It changes settings of your device over an undocumented interface, and everything said about the
+device here comes from own tests and firmware analysis and may be wrong or change with a firmware update. No liability
+is accepted for damage to the device, loss of warranty, costs or any other consequences.
+
+---
+
 ### What's new
 
 #### 2.9.0 – Schedules and storm warning
@@ -30,6 +39,9 @@
 - **Automations:** new actions to set and delete windows and schedules.
 - **More values:** cell temperatures and voltages, scheduled charge power, Ethernet MAC.
 - **Tidier for new installations:** rarely needed entities are [disabled](#disabled-entities).
+- ⚠️ **Important for automations:** every change of a schedule is written to the flash memory of your SolarVault.
+  Do not change schedules or the default output power every few seconds or minutes.
+  [Why](#do-not-write-too-often-flash-wear)
 - ⚠️ **You need to act:** the former sensor "Storm Warning" is now a switch. Check your dashboards and automations.
 
 All versions: [Changelog](CHANGELOG.md)
@@ -225,8 +237,52 @@ The calendar works in every mode, so you can prepare schedules in advance.
 - At most 20 schedules.
 - A schedule always repeats. For a one-off charge use the [storm warning](#storm-warning).
 - Charging costs grid power every time the schedule runs. Delete or pause test schedules.
+- ⚠️ Do not change schedules all the time, see [Do not write too often](#do-not-write-too-often-flash-wear).
+
+### Do not write too often (flash wear)
+
+⚠️ **Automations which change schedules or the default output power very often can wear out the memory of your
+SolarVault.** A worn out flash memory cannot be repaired by restarting or updating.
+
+The device stores schedules and the *Default Output Power* in the same small block of its flash memory. Every save
+erases and rewrites that block; the device does not spread the load over other blocks. Flash memory survives only a
+limited number of such cycles.
+
+What writes to it:
+
+- every added, changed, paused or deleted schedule (calendar, number, switch, `jackery.set_schedule`,
+  `jackery.delete_schedule`), **also if nothing is different**
+- every *changed* value of the *Default Output Power*
+- storm warning windows are stored the same way, in a block of their own
+
+Reading does not write, so simply using the integration causes no wear.
+
+| Saves | Estimated life at 100,000 cycles |
+|---|---|
+| 10 per day | about 27 years |
+| 100 per day | about 2.7 years |
+| 1 per minute | about 69 days |
+| every 10 seconds | about 12 days |
+
+These figures are an estimate: the behaviour was read from firmware 1.6.0 and not measured, the memory chip is
+unknown (100,000 cycles is a common datasheet value) and it may last longer or **shorter**. How other settings are
+stored has not been examined. **No guarantee of any kind; you use this at your own risk**, see
+[Disclaimer](#disclaimer).
+
+**What to do**
+
+- Write only as often as you really need to. Nobody can tell you a number of changes which is guaranteed to be safe.
+- Do **not** regulate the output power continuously, e.g. a zero feed-in automation which adjusts
+  *Default Output Power* or a schedule following your meter. For that use the device's own
+  *Self-Consumption* mode or *Follow Meter Power*.
+- Call `jackery.set_schedule` only if something really changes (add a condition, or trigger on a change and not on
+  a time pattern).
+- If your automation has to react to a fluctuating value, change in large steps and limit it, e.g. to a few times
+  per hour at most.
 
 ### Automations with schedules
+
+⚠️ Read [Do not write too often](#do-not-write-too-often-flash-wear) first.
 
 | What you can do | How |
 |---|---|
@@ -437,7 +493,7 @@ Charge Energy and Discharge Energy (type-23).
 | Number | SOC Charge Limit | `socChgLimit` | 50–100 % | Maximum SOC the battery charges to |
 | Number | SOC Discharge Limit | `socDischgLimit` | 5–49 % | Minimum SOC the battery discharges to |
 | Number | Max Feed-in Power (OnGrid) | `maxOutPw` | 0–2500 W (10 W steps) | Maximum OnGrid feed-in power (Einspeiseleistung). The Jackery app only offers 800/1200/2500 W presets, but live testing confirmed the device accepts and enforces arbitrary 10 W step values. |
-| Number | Default Output Power | `defaultPw` | 0–200 W (10 W steps) | Fallback output power for Benutzerdefiniert mode (workModel=4) when no schedule entry is active. App limit: 200 W. For other values use [schedules](#schedules). |
+| Number | Default Output Power | `defaultPw` | 0–200 W (10 W steps) | Fallback output power for Benutzerdefiniert mode (workModel=4) when no schedule entry is active. App limit: 200 W. For other values use [schedules](#schedules). Do not [write it too often](#do-not-write-too-often-flash-wear). |
 | Number | Max Grid Feed-In Limit | `maxFeedGrid` | 0–2500 W (10 W steps) | System-level enforced grid feed-in cap. **Distinct from** "Max Feed-In Power" (`maxOutPw`). Confirmed writable via cmd=5 (Issue #11). |
 | Switch | Forced Charging | `socForceChg` | on / off | Matches the "Erzwungenes Laden" toggle in the Jackery app. When **off**: grid charging only triggers as an emergency below 2% SOC. When **on**: grid charging triggers as soon as SOC falls below the configured SOC Discharge Limit. |
 | Select | Auto Standby Mode | `autoStandby` | invalid / standby / on | Controls auto-standby behaviour |

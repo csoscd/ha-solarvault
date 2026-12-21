@@ -532,6 +532,16 @@ Request and reply both use type 104 (reply `cmd` 112).
 - Charging with 100 W worked, with 20 W nothing was drawn.
 - From the firmware (not tested): at most about 20 entries; `actionType` 3 behaves like 1.
 
+**Flash wear** (static analysis of firmware 1.6.0, not measured)
+
+- Every `actionType` 1 (also with identical content) and every deleted `tid` (`actionType` 2) rewrites the stored
+  list: one 4 KB sector of the external SPI flash is erased and programmed. No wear levelling. `actionType` 4 does
+  not write.
+- The same stored document holds `defaultPw`; each changed value (type 1, cmd 5) rewrites the same sector.
+- Storm windows (type 40) are stored the same way in another sector.
+- Do not use these commands for continuous control. See the README,
+  [Do not write too often](../README.md#do-not-write-too-often-flash-wear).
+
 ---
 
 ## 9. Operating Modes (`workModel`)

@@ -204,7 +204,7 @@ or under **Settings → Devices & Services → Jackery → your device → entit
 | Number | SOC Charge Limit | `number.jackery_soc_charge_limit` | `socChgLimit` | 50–100 % (device-enforced) |
 | Number | SOC Discharge Limit | `number.jackery_soc_discharge_limit` | `socDischgLimit` | 5–49 % (device-enforced) |
 | Switch | Forced Charging | `switch.jackery_forced_charging` | `socForceChg` | on / off |
-| Number | Default Output Power | `number.jackery_default_output_power` | `defaultPw` | 0–200 W, Benutzerdefiniert mode |
+| Number | Default Output Power | `number.jackery_default_output_power` | `defaultPw` | 0–200 W, Benutzerdefiniert mode. ⚠️ Stored in flash, do not [change it all the time](../README.md#do-not-write-too-often-flash-wear) |
 | Number | Max Grid Feed-in Limit | `number.jackery_max_grid_feed_in_limit` | `maxFeedGrid` | 0–2500 W — limits export to the **public electricity grid** (not house supply); app label "Einspeiseleistungsgrenze". Distinct from Max Feed-in Power (OnGrid) which limits the house AC bus. Only visible when the device is actually exporting to the grid; in Eigenverbrauch mode with near-zero net export the limit appears inactive. |
 | Switch | Auto Standby Allowed | `switch.jackery_auto_standby_allowed` | `isAutoStandby` | |
 | Switch | EPS Switch | `switch.jackery_eps_switch` | `swEps` | |
