@@ -30,11 +30,14 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import DOMAIN, find_device
+from .schedule import TYPE_SCHEDULE, ScheduleManager
+from .storm import TYPE_STORM_LIST, StormManager
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -576,6 +579,55 @@ SENSORS: dict[str, dict[str, Any]] = {
         "device_class": None,
         "state_class": None,
     },
+    "ethernet_mac": {
+        "json_key": "emac",
+        "name": "Ethernet MAC",
+        "unit": None,
+        "icon": "mdi:ethernet",
+        "device_class": None,
+        "state_class": None,
+    },
+    # Cell extremes of the whole battery stack (type-2, seen with firmware 1.6.0)
+    "max_cell_temperature": {
+        "json_key": "maxCellTemp",
+        "name": "Max Cell Temperature",
+        "unit": UnitOfTemperature.CELSIUS,
+        "icon": "mdi:thermometer-chevron-up",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "scale": 0.1,
+        "precision": 1,
+    },
+    "min_cell_temperature": {
+        "json_key": "minCellTemp",
+        "name": "Min Cell Temperature",
+        "unit": UnitOfTemperature.CELSIUS,
+        "icon": "mdi:thermometer-chevron-down",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "scale": 0.1,
+        "precision": 1,
+    },
+    "max_cell_voltage": {
+        "json_key": "maxCellVolt",
+        "name": "Max Cell Voltage",
+        "unit": UnitOfElectricPotential.VOLT,
+        "icon": "mdi:flash-triangle",
+        "device_class": SensorDeviceClass.VOLTAGE,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "scale": 0.0001,
+        "precision": 3,
+    },
+    "min_cell_voltage": {
+        "json_key": "minCellVolt",
+        "name": "Min Cell Voltage",
+        "unit": UnitOfElectricPotential.VOLT,
+        "icon": "mdi:flash-triangle-outline",
+        "device_class": SensorDeviceClass.VOLTAGE,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "scale": 0.0001,
+        "precision": 3,
+    },
     "wlan_ip": {
         "json_key": "wip",
         "name": "WLAN IP",
@@ -704,6 +756,14 @@ SENSORS: dict[str, dict[str, Any]] = {
         "name": "Energy Plan Power",
         "unit": UnitOfPower.WATT,
         "icon": "mdi:lightning-bolt-outline",
+        "device_class": SensorDeviceClass.POWER,
+        "state_class": SensorStateClass.MEASUREMENT,
+    },
+    "charge_plan_power": {
+        "json_key": "chargePlanPw",
+        "name": "Scheduled Charge Power",
+        "unit": UnitOfPower.WATT,
+        "icon": "mdi:calendar-arrow-right",
         "device_class": SensorDeviceClass.POWER,
         "state_class": SensorStateClass.MEASUREMENT,
     },
@@ -1400,6 +1460,8 @@ class JackeryDataCoordinator:
         self._poll_105_counter: int = 2  # starts at threshold-1 so type-105 fires on first cycle
         self.add_entities_callback: Any = None
         self.add_switch_entities_callback: Any = None
+        self.storm = StormManager(self)
+        self.schedules = ScheduleManager(self)
         self._data_cache: dict[str, Any] = {}
 
         # Device meta — populated from first MQTT message, used to update device registry (Ü2/Ü3)
@@ -1771,6 +1833,14 @@ class JackeryDataCoordinator:
                 elif msg_code == 107 and isinstance(body, dict):
                     self._merge_normalized_cache(body, is_live=True)
                     _LOGGER.debug("Received type-107 incremental update: %s", body)
+
+                # Type 43: storm warning plan list (response to the type-42 query)
+                elif msg_code == TYPE_STORM_LIST:
+                    self.storm.handle_list(body)
+
+                # Type 104: schedules of the custom mode (reply to the list query and to changes)
+                elif msg_code == TYPE_SCHEDULE:
+                    self.schedules.handle_reply(body)
 
                 # Type 123: Auth error from device
                 elif msg_code == 123 and isinstance(body, dict):
@@ -2284,6 +2354,22 @@ class JackeryDataCoordinator:
             False
         )
 
+    async def async_publish_action(self, msg_type: int, body: dict[str, Any] | None) -> None:
+        """Publish one message on the action topic."""
+        if not self._device_sn:
+            return
+        payload = {
+            "type": msg_type,
+            "eventId": 0,
+            "messageId": random.randint(1000, 9999),
+            "ts": int(time.time()),
+            "token": self._token,
+            "body": body,
+        }
+        await ha_mqtt.async_publish(
+            self.hass, f"{self._topic_root}/device/{self._device_sn}/action", json.dumps(payload), 0, False
+        )
+
     async def async_control_main_device(self, params: dict[str, Any]) -> None:
         """Control main device via type 1, cmd 5."""
         if not self._device_sn:
@@ -2625,6 +2711,15 @@ class JackeryDataCoordinator:
                 _LOGGER.debug("Sent type-105 poll (full system state)")
             except Exception as e:
                 _LOGGER.warning("Error polling full system state (type-105): %s", e)
+            # Storm warning plans, same cadence; firmware without them does not answer
+            try:
+                await self.storm.async_query()
+            except Exception as e:
+                _LOGGER.debug("Error querying storm warning plans (type-42): %s", e)
+            try:
+                await self.schedules.async_query()
+            except Exception as e:
+                _LOGGER.debug("Error querying schedules (type-104): %s", e)
 
         # 3. Poll sub-devices (type-100): battery packs (1), CTs (2), SmartMeter 3P (3), Plugs (6)
         # Each category is isolated so a publish failure for one does not suppress the others.
@@ -2911,8 +3006,15 @@ async def async_setup_entry(
     )
 
     entities = []
+    # A device with storm warning plans gets a switch instead of the old state sensor
+    registry = er.async_get(hass)
+    switch_uid = f"jackery_{device_sn or config_entry.entry_id}_switch_wps"
+    has_storm_switch = registry.async_get_entity_id("switch", DOMAIN, switch_uid) is not None
+
     for sensor_id, sensor_config in SENSORS.items():
         if sensor_config.get("json_key") is None:
+            continue
+        if sensor_id == "storm_warning_active" and has_storm_switch:
             continue
 
         entity = JackerySensor(
@@ -2924,6 +3026,29 @@ async def async_setup_entry(
 
     async_add_entities(entities)
     await coordinator.async_start()
+
+
+# Sensors most users do not need: new installations get them disabled. Home Assistant keeps the state of
+# entities which already exist, and each one can be enabled on the device page.
+DISABLED_BY_DEFAULT = frozenset({
+    # network
+    "ethernet_connected", "ethernet_ip", "ethernet_mac", "wifi_ssid", "wlan_ip", "wifi_signal",
+    # technical values
+    "device_capability", "func_enable", "max_inverter_standby_power", "max_grid_standby_power", "standby_power",
+    "pv_max_charge_power", "max_system_output_power", "max_system_input_power", "off_grid_time",
+    # status codes
+    "device_status", "ongrid_status", "ct_status", "grid_meter_link", "battery_state", "eps_state",
+    # also available as a switch or number
+    "eps_switch", "soc_charge_limit", "soc_discharge_limit", "max_output_power", "max_feed_grid_power",
+    # the same reading as another sensor, or rarely meaningful
+    "grid_in_power", "grid_out_power", "grid_side_in_power", "grid_side_out_power",
+    "max_cell_voltage", "min_cell_voltage",
+})
+CT_3PHASE_DISABLED_BY_DEFAULT = frozenset({
+    "import_energy_l1", "import_energy_l2", "import_energy_l3",
+    "export_energy_l1", "export_energy_l2", "export_energy_l3", "ip_address",
+})
+HTTP_3PHASE_DISABLED_BY_DEFAULT = ("reactive_power_", "apparent_power_", "power_factor_")
 
 
 class JackerySensor(SensorEntity):
@@ -2939,12 +3064,15 @@ class JackerySensor(SensorEntity):
         self._sensor_id = sensor_id
         self._coordinator = coordinator
         self._config = SENSORS[sensor_id]
+        self._attr_entity_registry_enabled_default = sensor_id not in DISABLED_BY_DEFAULT
 
         self._attr_translation_key = sensor_id
         self._attr_native_unit_of_measurement = self._config["unit"]
         self._attr_icon = self._config["icon"]
         self._attr_device_class = self._config["device_class"]
         self._attr_state_class = self._config["state_class"]
+        if "precision" in self._config:
+            self._attr_suggested_display_precision = self._config["precision"]
         self._has_enum_raw_value: bool = False
         self._enum_raw_value: Any = None
         # Multi-instance unique ID: includes device_sn so two SolarVaults on the same HA don't clash
@@ -3107,6 +3235,9 @@ class JackerySubDeviceSensor(SensorEntity):
 
         translation_key = f"{sensor_group}_{sensor_key}" if sensor_group else sensor_key
         self._attr_translation_key = translation_key
+        self._attr_entity_registry_enabled_default = not (
+            sensor_group == "ct_3phase" and sensor_key in CT_3PHASE_DISABLED_BY_DEFAULT
+        )
 
         self._attr_native_unit_of_measurement = self._sensor_config.get("unit")
         self._attr_icon = self._sensor_config.get("icon")
@@ -3391,6 +3522,7 @@ class JackerySmartMeterHttpSensor(SensorEntity):
         self._coordinator = coordinator
 
         self._attr_translation_key = f"http_sm_{sensor_key}"
+        self._attr_entity_registry_enabled_default = not sensor_key.startswith(HTTP_3PHASE_DISABLED_BY_DEFAULT)
         self._attr_has_entity_name = True
         self._attr_native_unit_of_measurement = sensor_config.get("unit")
         self._attr_device_class = sensor_config.get("device_class")

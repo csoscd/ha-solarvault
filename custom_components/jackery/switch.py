@@ -9,9 +9,11 @@ from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import DOMAIN
+from .schedule_entity import JackeryScheduleSwitch, follow_schedules
 from .sensor import (
     COMM_MODE_LABELS,
     plug_comm_mode,
@@ -41,6 +43,33 @@ async def async_setup_entry(
     def add_switch_entities_callback(new_entities):
         async_add_entities(new_entities)
     coordinator.add_switch_entities_callback = add_switch_entities_callback
+
+    def add_storm_switch() -> None:
+        device_sn = coordinator._device_sn or config_entry.entry_id
+        # replaces the read-only sensor of the same name
+        registry = er.async_get(hass)
+        old = registry.async_get_entity_id("sensor", DOMAIN, f"jackery_{device_sn}_storm_warning_active")
+        if old:
+            registry.async_remove(old)
+        async_add_entities(
+            [
+                JackeryStormSwitch(
+                    key="wps",
+                    translation_key="storm_warning",
+                    coordinator=coordinator,
+                    config_entry_id=config_entry.entry_id,
+                )
+            ]
+        )
+
+    coordinator.storm.add_listener(add_storm_switch)
+    follow_schedules(
+        coordinator,
+        config_entry.entry_id,
+        "switch",
+        lambda plan_id: JackeryScheduleSwitch(coordinator, config_entry.entry_id, plan_id),
+        async_add_entities,
+    )
 
     entities: list[SwitchEntity] = []
 
@@ -302,6 +331,16 @@ class JackeryOptimisticSwitch(JackeryMainSwitch):
         self.async_write_ha_state()
         self._coordinator._data_cache[self._key] = 0
         await self._coordinator.async_control_main_device({self._key: 0})
+
+
+class JackeryStormSwitch(JackeryOptimisticSwitch):
+    """The app's storm warning setting; plans only charge while it is on."""
+
+    _attr_icon = "mdi:weather-lightning"
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self._update_from_coordinator(self._coordinator._data_cache)
 
 
 class JackeryFollowMeterSwitch(JackeryOptimisticSwitch):

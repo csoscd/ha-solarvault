@@ -58,10 +58,15 @@ and this is sent only occasionally (not on every rejected command).
 | 2 | device → HA | status | Full device status | ~11 s |
 | 23 | device → HA | status/event | Cumulative energy statistics | ~10 min |
 | 25 | HA → device | action | Poll request for type-2 status | ~11 s |
+| 40 | HA → device | action | Set/change a storm warning window (§8.6) | on demand |
+| 41 | HA → device | action | Delete a storm warning window (§8.6) | on demand |
+| 42 | HA → device | action | Query storm warning windows (§8.6) | ~30 s |
+| 43 | device → HA | event | Storm warning window list | reply to type-42 |
 | 100 | HA → device | action | Poll request for sub-device list | ~11 s |
 | 101 | device → HA | event | Sub-device full list (CTs, plugs) | ~11 s |
 | 102 | device → HA | event | Sub-device incremental update | not observed on SV3 Pro Max |
 | 103 | HA → device | action | Sub-device switch control | on demand |
+| 104 | both | action/event | Schedules of the custom mode: list, save, delete (§8.7) | list ~30 s |
 | 105 | HA → device | action | Full system state poll | ~30 s |
 | 106 | device → HA | status | Full system state response | on demand (reply to type-105) |
 | 107 | device → HA | status | Incremental SOC/workMode update | not observed on SV3 Pro Max |
@@ -82,6 +87,8 @@ Sent approximately every **11 seconds** on the `/status` topic. Contains all rea
 | `batInPw` | W | Charge power — **main unit only** (does NOT include expansion batteries like BP2500) |
 | `batOutPw` | W | Discharge power — **main unit only** |
 | `cellTemp` | 0.1 °C | Cell temperature (raw value 250 = 25.0 °C) |
+| `maxCellTemp` / `minCellTemp` | 0.1 °C | Warmest / coldest cell of the stack (seen with firmware 1.6.0) |
+| `maxCellVolt` / `minCellVolt` | 0.0001 V | Highest / lowest cell voltage (e.g. 33500 = 3.350 V) |
 | `batNum` | – | Number of connected expansion battery packs |
 | `batState` | – | Battery state: `0`=transitioning, `1`=charging (normal), `2`=active discharge |
 
@@ -266,9 +273,9 @@ Response to a type-105 poll request. Contains additional fields not in type-2.
 | `maxSysInPw` | Max system input power — fixed hardware spec (2500 W on SV3 Pro Max) |
 | `isAutoStandby` | Auto-standby allowed: `1`=yes |
 | `maxFeedGrid` | Max export to public grid (W); writable |
-| `chargePlanPw` | Scheduled charge power (cloud-only; always `0` locally) |
-| `wps` | Storm Warning switch (cloud-only; always `0` locally) |
-| `wpc` | Storm Warning plan count (cloud-only; always `0` locally) |
+| `chargePlanPw` | Charge power of the schedule which currently applies (see 8.7), else `0` |
+| `wps` | Storm Warning setting (`1`=on), writable via type-1/cmd-5; see §8.6 |
+| `wpc` | Number of storm warning windows |
 | `funcEnable` | Feature enable bitmask (see §6) |
 
 ---
@@ -298,7 +305,7 @@ The `funcEnable` field in type-106 responses is a 32-bit bitmask. Bits 0–11 ar
 The integration exposes `funcEnable` as the `func_enable` sensor and decodes all 12 known bits as
 entity attributes (`func_enable_flags`). Access via HA template:
 
-```yaml
+```jinja
 {{ state_attr('sensor.jackery_function_enable_flags', 'func_enable_flags').fault_shutdown }}
 ```
 
@@ -417,6 +424,7 @@ Device acknowledges successful writes with a `cmd=107` response.
 | `defaultPw` | W | Default output power for Custom mode |
 | `isFollowMeterPw` | 0/1 | Follow-meter sub-mode within workModel=4 |
 | `offGridDown` | 0/1 | Off-grid fallback enable |
+| `wps` | 0/1 | Storm warning setting (§8.6) |
 
 ### 8.2 Sub-device Switch (type 103)
 
@@ -467,10 +475,62 @@ Device responds with type-106.
 
 | Command | Reason |
 |---------|--------|
-| Storm Warning (`wps`, `SendWeatherAlert`) | Cloud/BLE only (`bleMsgType=0`); MQTT ignored |
-| Time-based schedules | Cloud-managed exclusively |
 | KI strategy selection | Cloud-managed exclusively |
 | SmartMeter `commMode` switch | Device decides autonomously; no MQTT interface |
+
+### 8.6 Storm Warning (types 40–43, verified with firmware 1.6.0)
+
+A window makes the unit charge fully from the grid while the setting `wps` is `1`. With `wps=0` the window is reported
+as running (`status 1`) but nothing is charged. Forced charging (`socForceChg`) is not needed.
+
+| Purpose | Request | Answer |
+|---|---|---|
+| Setting on/off | type 1, body `{"cmd":5,"rc":1,"wps":1}` | type 2, `cmd` 107 |
+| Set or change | type 40, body `{"alertId":"900","manual":1,"startTs":<s>,"endTs":<s>}` | none |
+| Delete | type 41, body `{"alertId":"900"}` | none |
+| List | type 42, body `{}` | type 43 |
+
+```json
+{"type": 43, "body": {"cmd": 23, "storm": [
+  {"alertId": "900", "manual": 1, "startTs": 1797854400, "endTs": 1797854700, "status": 0}]}}
+```
+
+`status`: `0`=planned, `1`=running. Expired windows disappear from the list. The same `alertId` overwrites a window.
+From the firmware (not tested): the ID buffer is 24 bytes and the list takes about ten entries.
+
+### 8.7 Schedules of the custom mode (type 104, verified with firmware 1.6.0)
+
+Request and reply both use type 104 (reply `cmd` 112).
+
+```json
+{"type": 104, "body": {"actionType": 4, "taskType": 2}}
+{"type": 104, "body": {"actionType": 1, "taskType": 2, "tasks": [
+  {"tid": "1797866869", "loops": "1111111", "start": "16:30", "end": "16:35", "mode": 1, "pw": 500, "sysSwitch": 1}]}}
+```
+
+| `actionType` | Meaning |
+|---|---|
+| 1 | change the entry with the same `tid`, otherwise add it |
+| 2 | delete by `tid` |
+| 4 | list; only this reply contains all entries (changes echo the first one) |
+
+| Field | Meaning |
+|---|---|
+| `tid` | ID, cut after 12 characters |
+| `loops` | weekdays, first position = Monday; `0000000` is not stored |
+| `start`, `end` | local `HH:MM`; `end` before `start` runs over midnight |
+| `mode` | 1 = charge, 2 = discharge |
+| `pw` | watts; **not checked by the device** (9999 is stored) |
+| `sysSwitch` | 1 = enabled |
+
+- A new entry overlapping an existing one (times only, weekdays and `sysSwitch` ignored) is dropped without an error.
+- `start` = `end` is stored.
+- Send complete entries; on a change every field is taken over.
+- A change while the window runs takes effect within seconds.
+- In the Self-Consumption mode `chargePlanPw` showed the planned power but nothing was drawn from the grid
+  (one test, SOC 13 %). Execution was verified in the Custom mode.
+- Charging with 100 W worked, with 20 W nothing was drawn.
+- From the firmware (not tested): at most about 20 entries; `actionType` 3 behaves like 1.
 
 ---
 
@@ -481,7 +541,7 @@ Fully mapped via live MQTT capture (2026-07-16).
 | `workModel` | App Name | Notes |
 |-------------|----------|-------|
 | 2 | Self-Consumption | Solar-first; battery covers loads; grid export when full. With SmartMeter: adapts to actual consumption. |
-| 4 | Custom | Fixed `defaultPw` or schedule (cloud). `isFollowMeterPw=1` = follow-meter mode. |
+| 4 | Custom | Fixed `defaultPw` or schedule (see 8.7). `isFollowMeterPw=1` = follow-meter mode. |
 | 7 | Tariff | Tariff periods/prices are cloud-only |
 | 8 | AI Mode | All sub-strategies (balanced, arbitrage, …) report `workModel=8` locally |
 
@@ -598,5 +658,5 @@ Positive = net charging, negative = net discharging. Note that `batInPw`/`batOut
 | **Type 102 / 107** | Not observed on SV3 Pro Max. May require different firmware. |
 | **`funcEnable` bit 31** | Always set on SV3 Pro Max (value `2147483648`). Meaning unknown. |
 | **SmartMeter `commMode`** | Switches from LAN→Cloud autonomously after internet outages. Only SolarVault reboot restores LAN mode. Cannot be forced via MQTT. |
-| **Time-based schedules** | `wps`, `wpc`, `chargePlanPw` always `0` locally; schedules are cloud-managed. |
+| **AI plans** | The firmware also handles type 113, untested. |
 | **KI mode sub-strategies** | All sub-strategies (Balanced, Arbitrage, …) report identical `workModel=8` locally. |

@@ -1,0 +1,84 @@
+set_storm_warning:
+  fields:
+    start:
+      required: true
+      selector:
+        datetime:
+    end:
+      required: true
+      selector:
+        datetime:
+    id:
+      required: false
+      example: tariff
+      selector:
+        text:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: jackery
+delete_storm_warning:
+  fields:
+    id:
+      required: true
+      example: tariff
+      selector:
+        text:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: jackery
+set_schedule:
+  fields:
+    power:
+      example: -400
+      selector:
+        number:
+          min: -2500
+          max: 2500
+          unit_of_measurement: W
+          mode: box
+    start:
+      selector:
+        time:
+    end:
+      selector:
+        time:
+    days:
+      selector:
+        select:
+          multiple: true
+          translation_key: weekdays
+          options:
+            - mon
+            - tue
+            - wed
+            - thu
+            - fri
+            - sat
+            - sun
+    enabled:
+      selector:
+        boolean:
+    id:
+      required: false
+      selector:
+        text:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: jackery
+delete_schedule:
+  fields:
+    id:
+      required: true
+      selector:
+        text:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: jackery

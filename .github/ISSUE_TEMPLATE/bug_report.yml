@@ -17,6 +17,8 @@ body:
         - SolarVault 3 Pro Max
         - SolarVault 3 Pro
         - SmartMeter 3P (HTO907A)
+        - SmartMeter 1P (HTO906A)
+        - Shelly Pro 3EM
         - SmartMeter D0 Reader
         - BP2500 Expansion Battery
         - Smart Plug
@@ -29,7 +31,7 @@ body:
     attributes:
       label: Integration Version
       description: Which version of ha-solarvault are you running? (check HACS or manifest.json)
-      placeholder: "e.g. 2.0.0"
+      placeholder: "e.g. 2.9.0"
     validations:
       required: true
 

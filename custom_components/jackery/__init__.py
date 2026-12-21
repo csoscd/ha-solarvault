@@ -9,10 +9,20 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import IntegrationNotLoaded, async_get_loaded_integration
 
+from .services import async_register_services, async_remove_services
+
 _LOGGER = logging.getLogger(__name__)
 
 DOMAIN = "jackery"
-PLATFORMS = [Platform.SENSOR, Platform.SWITCH, Platform.NUMBER, Platform.BUTTON, Platform.SELECT]
+PLATFORMS = [
+    Platform.SENSOR,
+    Platform.SWITCH,
+    Platform.NUMBER,
+    Platform.BUTTON,
+    Platform.SELECT,
+    Platform.BINARY_SENSOR,
+    Platform.CALENDAR,
+]
 
 # Sub-device unique_id prefixes that the old migration could break.
 # Used both in the device-registry-based repair and in the string-based fallback.
@@ -298,7 +308,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "fork_version": fork_version,
     }
 
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # The sensor platform creates the coordinator which the other platforms need
+    await hass.config_entries.async_forward_entry_setups(entry, [Platform.SENSOR])
+    await hass.config_entries.async_forward_entry_setups(entry, [p for p in PLATFORMS if p != Platform.SENSOR])
+    async_register_services(hass)
 
     return True
 
@@ -317,5 +330,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     if unload_ok:
         hass.data[DOMAIN].pop(entry.entry_id)
+        if not hass.data[DOMAIN]:
+            async_remove_services(hass)
 
     return unload_ok

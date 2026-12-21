@@ -1,4 +1,5 @@
 {
+  "selector": {"weekdays": {"options": {"mon": "Monday", "tue": "Tuesday", "wed": "Wednesday", "thu": "Thursday", "fri": "Friday", "sat": "Saturday", "sun": "Sunday"}}},
     "config": {
         "step": {
             "user": {
@@ -57,6 +58,14 @@
         }
     },
     "entity": {
+        "binary_sensor": {
+            "schedules_active": {"name": "Schedules active"},
+            "storm_warning_running": {"name": "Storm Warning Running"}
+        },
+        "calendar": {
+            "schedule": {"name": "Schedule"},
+            "storm_warning": {"name": "Storm Warning"}
+        },
         "select": {
             "auto_standby": {
                 "name": "Auto Standby Mode",
@@ -77,6 +86,7 @@
             }
         },
         "number": {
+            "schedule_power": {"name": "Schedule {time} power"},
             "max_feed_in_power": {
                 "name": "Max Feed-in Power (OnGrid)"
             },
@@ -94,6 +104,8 @@
             }
         },
         "switch": {
+            "schedule_enabled": {"name": "Schedule {time}"},
+            "storm_warning": {"name": "Storm Warning"},
             "auto_standby_allowed": {
                 "name": "Auto Standby Allowed"
             },
@@ -281,9 +293,15 @@
             "wifi_ssid": {
                 "name": "WiFi SSID"
             },
+            "ethernet_mac": {"name": "Ethernet MAC"},
+            "charge_plan_power": {"name": "Scheduled Charge Power"},
             "ethernet_ip": {
                 "name": "Ethernet IP"
             },
+            "max_cell_temperature": {"name": "Max Cell Temperature"},
+            "min_cell_temperature": {"name": "Min Cell Temperature"},
+            "max_cell_voltage": {"name": "Max Cell Voltage"},
+            "min_cell_voltage": {"name": "Min Cell Voltage"},
             "wlan_ip": {
                 "name": "WLAN IP"
             },
@@ -505,5 +523,51 @@
             "http_sm1p_energy_import":  {"name": "Energy Import"},
             "http_sm1p_energy_export":  {"name": "Energy Export"}
         }
+    },
+    "services": {
+        "set_schedule": {"name": "Set schedule", "description": "Adds a schedule of the custom mode, or changes the one with the given ID.", "fields": {"power": {"name": "Power", "description": "Positive discharges into the house, negative charges from the grid."}, "start": {"name": "Start", "description": "Time of day."}, "end": {"name": "End", "description": "Time of day."}, "days": {"name": "Weekdays", "description": "All days if left empty for a new schedule."}, "enabled": {"name": "Enabled", "description": "Whether the schedule is executed."}, "id": {"name": "ID", "description": "Changes this schedule; leave empty to add one."}, "config_entry_id": {"name": "SolarVault", "description": "Only needed with more than one device."}}},
+        "delete_schedule": {"name": "Delete schedule", "description": "Deletes a schedule of the custom mode.", "fields": {"id": {"name": "ID", "description": "ID of the schedule."}, "config_entry_id": {"name": "SolarVault", "description": "Only needed with more than one device."}}},
+        "set_storm_warning": {
+            "name": "Set storm warning",
+            "description": "Creates a charging window, or changes the one with the same ID. Turns the storm warning switch on.",
+            "fields": {
+                "start": {"name": "Start", "description": "Start of the window."},
+                "end": {"name": "End", "description": "End of the window."},
+                "id": {"name": "ID", "description": "Name of the window, at most 23 characters. The same ID changes the existing window."},
+                "config_entry_id": {"name": "SolarVault", "description": "Only needed with more than one SolarVault."}
+            }
+        },
+        "delete_storm_warning": {
+            "name": "Delete storm warning",
+            "description": "Removes a charging window; a running one stops at once.",
+            "fields": {
+                "id": {"name": "ID", "description": "Name of the window, at most 23 characters. The same ID changes the existing window."},
+                "config_entry_id": {"name": "SolarVault", "description": "Only needed with more than one SolarVault."}
+            }
+        }
+    },
+    "exceptions": {
+        "schedule_invalid_title": {"message": "The title is the power in watts, e.g. 150 to discharge or -400 to charge."},
+        "schedule_invalid_power": {"message": "The power must not be 0 and at most {max} W in either direction."},
+        "schedule_same_start_end": {"message": "Start and end must differ."},
+        "schedule_no_day": {"message": "Choose at least one weekday."},
+        "schedule_overlap": {"message": "The times overlap the schedule {other}. The device does not accept overlapping schedules, even on different days."},
+        "schedule_too_many": {"message": "The device takes at most {max} schedules."},
+        "schedule_invalid_id": {"message": "The ID may have at most {max} ASCII characters."},
+        "schedule_unknown_id": {"message": "There is no schedule with the ID {id}."},
+        "schedule_incomplete": {"message": "A new schedule needs start, end and power."},
+        "schedule_not_supported": {"message": "The device has not answered the schedule query."},
+        "schedule_repeat_required": {"message": "Schedules always repeat: choose daily or weekly."},
+        "schedule_repeat_unsupported": {"message": "Only daily or weekly repetition without an end date is possible."},
+        "schedule_only_series": {"message": "A single day cannot be changed or deleted, choose all future events."},
+        "schedule_times": {"message": "A schedule needs a start and an end time less than 24 hours apart."},
+        "storm_invalid_id": {"message": "The ID may have at most {max} ASCII characters."},
+        "storm_end_before_start": {"message": "The end must be after the start."},
+        "storm_end_in_past": {"message": "The end is in the past."},
+        "storm_too_many": {"message": "The device takes at most {max} storm warnings."},
+        "storm_unknown_id": {"message": "There is no storm warning with the ID {id}."},
+        "storm_not_supported": {"message": "The device has not answered the storm warning query."},
+        "storm_only_single_events": {"message": "Storm warnings have a start and an end time; all-day and recurring events are not possible."},
+        "storm_select_device": {"message": "Choose the SolarVault the action is meant for."}
     }
 }

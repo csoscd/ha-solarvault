@@ -3,6 +3,9 @@
 This document answers the most common question when setting up dashboards:
 **which sensor should I use for what?**
 
+> New installations get rarely needed entities disabled, see
+> [Disabled entities](../README.md#disabled-entities).
+
 ## Entity ID naming convention
 
 Home Assistant builds entity IDs from the **device name** and the **entity display name**:
@@ -96,6 +99,10 @@ or under **Settings → Devices & Services → Jackery → your device → entit
 | Total Battery Discharge Power | `sensor.jackery_total_battery_discharge_power` | calculated | All units |
 | Battery Net Power | `sensor.jackery_battery_net_power` | calculated | Positive = charging |
 | Battery Temperature | `sensor.jackery_battery_temperature` | `cellTemp` | ×0.1 °C |
+| Max Cell Temperature | `sensor.jackery_max_cell_temperature` | `maxCellTemp` | ×0.1 °C, whole stack, firmware 1.6.0 |
+| Min Cell Temperature | `sensor.jackery_min_cell_temperature` | `minCellTemp` | ×0.1 °C |
+| Max Cell Voltage | `sensor.jackery_max_cell_voltage` | `maxCellVolt` | ×0.0001 V |
+| Min Cell Voltage | `sensor.jackery_min_cell_voltage` | `minCellVolt` | ×0.0001 V |
 | Battery Count | `sensor.jackery_battery_count` | `batNum` | Number of packs |
 | Battery State | `sensor.jackery_battery_state` | `batState` | 0/1/2 |
 | Battery Charge Energy | `sensor.jackery_battery_charge_energy` | `batChgEgy` | ×0.01 kWh |
@@ -163,12 +170,16 @@ or under **Settings → Devices & Services → Jackery → your device → entit
 | CT Export Energy | `sensor.jackery_ct_export_energy` | `outCtEgy` | Firmware post-2026-07 |
 | WiFi Signal | `sensor.jackery_wifi_signal` | `wsig` | dBm |
 | WiFi SSID | `sensor.jackery_wifi_ssid` | `wname` | |
+| WLAN IP | `sensor.jackery_wlan_ip` | `wip` | |
 | Ethernet Connected | `sensor.jackery_ethernet_connected` | `ethPort` | |
 | Ethernet IP | `sensor.jackery_ethernet_ip` | `eip` | |
+| Ethernet MAC | `sensor.jackery_ethernet_mac` | `emac` | |
 | Device Capability | `sensor.jackery_device_capability` | `ability` | Bitmask |
+| Function Enable Flags | `sensor.jackery_function_enable_flags` | `funcEnable` | Bitmask |
 | SOC Charge Limit | `sensor.jackery_soc_charge_limit` | `socChgLimit` | Also writable |
 | SOC Discharge Limit | `sensor.jackery_soc_discharge_limit` | `socDischgLimit` | Also writable |
 | Energy Plan Power | `sensor.jackery_energy_plan_power` | `energyPlanPw` | |
+| Scheduled Charge Power | `sensor.jackery_scheduled_charge_power` | `chargePlanPw` | Power of the charge schedule which applies now, else 0. Outside Custom mode nothing is drawn. |
 | Standby Power Threshold | `sensor.jackery_standby_power_threshold` | `standbyPw` | |
 | PV Max Charge Power | `sensor.jackery_pv_max_charge_power` | `pvMaxChgPower` | |
 | Max System Output Power | `sensor.jackery_max_system_output_power` | `maxSysOutPw` | |
@@ -198,6 +209,13 @@ or under **Settings → Devices & Services → Jackery → your device → entit
 | Switch | Auto Standby Allowed | `switch.jackery_auto_standby_allowed` | `isAutoStandby` | |
 | Switch | EPS Switch | `switch.jackery_eps_switch` | `swEps` | |
 | Switch | Off-Grid Fallback | `switch.jackery_off_grid_fallback` | `offGridDown` | Automatically activates EPS output on grid loss. Only effective when EPS Switch is off. |
+| Switch | Storm Warning | `switch.jackery_storm_warning` | `wps` | Replaces the former sensor. Windows charge only while on. |
+| Calendar | Storm Warning | `calendar.jackery_storm_warning` | types 40–43 | One event per charging window |
+| Binary sensor | Storm Warning Running | `binary_sensor.jackery_storm_warning_running` | `status`, `wps` | Attributes `id`, `start`, `end` |
+| Calendar | Schedule | `calendar.jackery_schedule` | type 104 | One series per schedule, title = signed power |
+| Number | Schedule {times} power | one per schedule | `pw`, `mode` | −2500…2500 W; negative charges. Unavailable outside Custom mode |
+| Switch | Schedule {times} | one per schedule | `sysSwitch` | Unavailable outside Custom mode |
+| Binary sensor | Schedules Active | `binary_sensor.jackery_schedules_active` | `workModel` | On in the Custom mode |
 | Switch | Follow Meter Power | `switch.jackery_follow_meter_power` | `isFollowMeterPw` | Only available in Benutzerdefiniert mode |
 | Button | Reboot | `button.jackery_reboot` | `reboot=1` | Useful to restore SmartMeter LAN mode |
 

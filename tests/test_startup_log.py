@@ -15,6 +15,7 @@ from custom_components.jackery.sensor import (
     SILENCE_WARNING_TIMEOUT,
     JackeryDataCoordinator,
 )
+from custom_components.jackery.storm import StormManager
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -56,6 +57,7 @@ def _make_coordinator(*, device_sn: str = "TESTSN001", fork_version: str = "2.5.
     coord.add_entities_callback = None
     coord.add_switch_entities_callback = None
     coord._data_cache = {}
+    coord.storm = StormManager(coord)
     coord._type2_live_seen = {}
     coord._http_sm_sensor_sns_created = set()
     coord._smartmeter_http_task = None
