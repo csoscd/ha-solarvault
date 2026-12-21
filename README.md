@@ -210,6 +210,8 @@ The calendar works in every mode, so you can prepare schedules in advance.
 #### The calendar bothers you while you do not use it?
 
 - **Just hide it in the calendar view:** remove the tick at *Schedule*.
+- **Hide the entity:** **Settings → Devices & services → Entities**, open the calendar *Schedule*, click the cog and
+  turn off **Visible**. It keeps working and can be shown again at any time.
 - **Switch it off completely:** **Settings → Devices & services → Entities**, search for *Schedule*, open the calendar,
   click the cog and turn off **Enabled**. It disappears everywhere, including dashboard cards. Your schedules stay on
   the device and the actions keep working. To edit them in the calendar again, enable it again.

@@ -293,6 +293,8 @@
             "wifi_ssid": {
                 "name": "WiFi SSID"
             },
+            "ethernet_mac": {"name": "Ethernet MAC"},
+            "charge_plan_power": {"name": "Scheduled Charge Power"},
             "ethernet_ip": {
                 "name": "Ethernet IP"
             },

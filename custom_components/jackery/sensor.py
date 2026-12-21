@@ -579,6 +579,14 @@ SENSORS: dict[str, dict[str, Any]] = {
         "device_class": None,
         "state_class": None,
     },
+    "ethernet_mac": {
+        "json_key": "emac",
+        "name": "Ethernet MAC",
+        "unit": None,
+        "icon": "mdi:ethernet",
+        "device_class": None,
+        "state_class": None,
+    },
     # Cell extremes of the whole battery stack (type-2, seen with firmware 1.6.0)
     "max_cell_temperature": {
         "json_key": "maxCellTemp",
@@ -748,6 +756,14 @@ SENSORS: dict[str, dict[str, Any]] = {
         "name": "Energy Plan Power",
         "unit": UnitOfPower.WATT,
         "icon": "mdi:lightning-bolt-outline",
+        "device_class": SensorDeviceClass.POWER,
+        "state_class": SensorStateClass.MEASUREMENT,
+    },
+    "charge_plan_power": {
+        "json_key": "chargePlanPw",
+        "name": "Scheduled Charge Power",
+        "unit": UnitOfPower.WATT,
+        "icon": "mdi:calendar-arrow-right",
         "device_class": SensorDeviceClass.POWER,
         "state_class": SensorStateClass.MEASUREMENT,
     },

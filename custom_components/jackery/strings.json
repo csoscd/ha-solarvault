@@ -161,6 +161,8 @@
             "max_inverter_standby_power": {"name": "Max Inverter Standby Power"},
             "max_grid_standby_power": {"name": "Max Grid Standby Power"},
             "wifi_ssid": {"name": "WiFi SSID"},
+            "ethernet_mac": {"name": "Ethernet MAC"},
+            "charge_plan_power": {"name": "Scheduled Charge Power"},
             "ethernet_ip": {"name": "Ethernet IP"},
             "max_cell_temperature": {"name": "Max Cell Temperature"},
             "min_cell_temperature": {"name": "Min Cell Temperature"},

@@ -169,10 +169,12 @@ or under **Settings → Devices & Services → Jackery → your device → entit
 | WiFi SSID | `sensor.jackery_wifi_ssid` | `wname` | |
 | Ethernet Connected | `sensor.jackery_ethernet_connected` | `ethPort` | |
 | Ethernet IP | `sensor.jackery_ethernet_ip` | `eip` | |
+| Ethernet MAC | `sensor.jackery_ethernet_mac` | `emac` | |
 | Device Capability | `sensor.jackery_device_capability` | `ability` | Bitmask |
 | SOC Charge Limit | `sensor.jackery_soc_charge_limit` | `socChgLimit` | Also writable |
 | SOC Discharge Limit | `sensor.jackery_soc_discharge_limit` | `socDischgLimit` | Also writable |
 | Energy Plan Power | `sensor.jackery_energy_plan_power` | `energyPlanPw` | |
+| Scheduled Charge Power | `sensor.jackery_scheduled_charge_power` | `chargePlanPw` | Power of the charge schedule which applies now, else 0. Outside Custom mode nothing is drawn. |
 | Standby Power Threshold | `sensor.jackery_standby_power_threshold` | `standbyPw` | |
 | PV Max Charge Power | `sensor.jackery_pv_max_charge_power` | `pvMaxChgPower` | |
 | Max System Output Power | `sensor.jackery_max_system_output_power` | `maxSysOutPw` | |

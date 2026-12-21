@@ -293,6 +293,8 @@
             "wifi_ssid": {
                 "name": "SSID Wi-Fi"
             },
+            "ethernet_mac": {"name": "MAC Ethernet"},
+            "charge_plan_power": {"name": "Puissance de charge planifiée"},
             "ethernet_ip": {
                 "name": "Adresse IP Ethernet"
             },
