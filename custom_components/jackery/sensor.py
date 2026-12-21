@@ -3028,6 +3028,29 @@ async def async_setup_entry(
     await coordinator.async_start()
 
 
+# Sensors most users do not need: new installations get them disabled. Home Assistant keeps the state of
+# entities which already exist, and each one can be enabled on the device page.
+DISABLED_BY_DEFAULT = frozenset({
+    # network
+    "ethernet_connected", "ethernet_ip", "ethernet_mac", "wifi_ssid", "wlan_ip", "wifi_signal",
+    # technical values
+    "device_capability", "func_enable", "max_inverter_standby_power", "max_grid_standby_power", "standby_power",
+    "pv_max_charge_power", "max_system_output_power", "max_system_input_power", "off_grid_time",
+    # status codes
+    "device_status", "ongrid_status", "ct_status", "grid_meter_link", "battery_state", "eps_state",
+    # also available as a switch or number
+    "eps_switch", "soc_charge_limit", "soc_discharge_limit", "max_output_power", "max_feed_grid_power",
+    # the same reading as another sensor, or rarely meaningful
+    "grid_in_power", "grid_out_power", "grid_side_in_power", "grid_side_out_power",
+    "max_cell_voltage", "min_cell_voltage",
+})
+CT_3PHASE_DISABLED_BY_DEFAULT = frozenset({
+    "import_energy_l1", "import_energy_l2", "import_energy_l3",
+    "export_energy_l1", "export_energy_l2", "export_energy_l3", "ip_address",
+})
+HTTP_3PHASE_DISABLED_BY_DEFAULT = ("reactive_power_", "apparent_power_", "power_factor_")
+
+
 class JackerySensor(SensorEntity):
     """Jackery Sensor."""
     # ... (Existing JackerySensor Code) ...
@@ -3041,6 +3064,7 @@ class JackerySensor(SensorEntity):
         self._sensor_id = sensor_id
         self._coordinator = coordinator
         self._config = SENSORS[sensor_id]
+        self._attr_entity_registry_enabled_default = sensor_id not in DISABLED_BY_DEFAULT
 
         self._attr_translation_key = sensor_id
         self._attr_native_unit_of_measurement = self._config["unit"]
@@ -3211,6 +3235,9 @@ class JackerySubDeviceSensor(SensorEntity):
 
         translation_key = f"{sensor_group}_{sensor_key}" if sensor_group else sensor_key
         self._attr_translation_key = translation_key
+        self._attr_entity_registry_enabled_default = not (
+            sensor_group == "ct_3phase" and sensor_key in CT_3PHASE_DISABLED_BY_DEFAULT
+        )
 
         self._attr_native_unit_of_measurement = self._sensor_config.get("unit")
         self._attr_icon = self._sensor_config.get("icon")
@@ -3495,6 +3522,7 @@ class JackerySmartMeterHttpSensor(SensorEntity):
         self._coordinator = coordinator
 
         self._attr_translation_key = f"http_sm_{sensor_key}"
+        self._attr_entity_registry_enabled_default = not sensor_key.startswith(HTTP_3PHASE_DISABLED_BY_DEFAULT)
         self._attr_has_entity_name = True
         self._attr_native_unit_of_measurement = sensor_config.get("unit")
         self._attr_device_class = sensor_config.get("device_class")

@@ -3,6 +3,9 @@
 This document answers the most common question when setting up dashboards:
 **which sensor should I use for what?**
 
+> New installations get rarely needed entities disabled, see
+> [Disabled entities](../README.md#disabled-entities).
+
 ## Entity ID naming convention
 
 Home Assistant builds entity IDs from the **device name** and the **entity display name**:

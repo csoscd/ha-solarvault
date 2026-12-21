@@ -18,6 +18,9 @@ name, choose **Install another version**, then restart Home Assistant.
   before severe weather. Comes as a switch, a calendar, a "running" sensor and two actions.
   [How to use it](README.md#storm-warning)
 
+- New installations get rarely needed entities disabled. Entities you already have are not changed.
+  [How to enable one](README.md#disabled-entities)
+
 **You need to act**
 - The former sensor "Storm Warning" is now a switch. Check your dashboards and automations.
 

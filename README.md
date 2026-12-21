@@ -321,6 +321,15 @@ triggers:
 
 ---
 
+### Disabled entities
+
+To keep the device page tidy, **new installations** get the entities which few people need switched off: network
+details (IP, MAC, WiFi), technical values, raw status codes, sensors which repeat a switch or number, cell voltages,
+the energy per phase of the SmartMeter and reactive/apparent power. Entities you already have stay as they are.
+
+To enable one: **Settings → Devices & services → Jackery → device**, open the disabled entities, click the one you
+want, then the cog and turn on **Enabled**. Values appear after a short moment. Its history starts at that point.
+
 ### Entity Reference
 
 With 109+ entities, finding the right sensor can be tricky.

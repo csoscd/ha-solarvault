@@ -24,6 +24,9 @@ async def _running(hass):
         domain=DOMAIN, unique_id=_SN, data={"device_sn": _SN, "token": "tok", "topic_prefix": "hb"}
     )
     entry.add_to_hass(hass)
+    # disabled for new installations; these tests stand for a user who has them
+    for key in ("max_cell_voltage", "min_cell_voltage"):
+        er.async_get(hass).async_get_or_create("sensor", DOMAIN, f"jackery_{_SN}_{key}", config_entry=entry)
     publish = AsyncMock()
     with (
         patch("homeassistant.components.mqtt.async_wait_for_mqtt_client", return_value=True),

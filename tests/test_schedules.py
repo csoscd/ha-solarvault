@@ -325,7 +325,10 @@ async def test_named_schedule_is_created_then_changed(hass):
 
 
 async def test_scheduled_charge_power_and_mac_show_the_status_values(hass):
-    async with _running(hass) as (_send, entity_id, _written, _calendar, coordinator):
+    def existing(entry):
+        er.async_get(hass).async_get_or_create("sensor", DOMAIN, f"jackery_{_SN}_ethernet_mac", config_entry=entry)
+
+    async with _running(hass, existing) as (_send, entity_id, _written, _calendar, coordinator):
         msg = MagicMock()
         msg.topic = f"hb/device/{_SN}/status"
         msg.payload = json.dumps({"type": 106, "body": {"chargePlanPw": 400, "emac": "AA:BB:CC:00:11:22"}})
