@@ -205,6 +205,10 @@ or under **Settings → Devices & Services → Jackery → your device → entit
 | Switch | Storm Warning | `switch.jackery_storm_warning` | `wps` | Replaces the former sensor. Windows charge only while on. |
 | Calendar | Storm Warning | `calendar.jackery_storm_warning` | types 40–43 | One event per charging window |
 | Binary sensor | Storm Warning Running | `binary_sensor.jackery_storm_warning_running` | `status`, `wps` | Attributes `id`, `start`, `end` |
+| Calendar | Schedule | `calendar.jackery_schedule` | type 104 | One series per schedule, title = signed power |
+| Number | Schedule {times} power | one per schedule | `pw`, `mode` | −2500…2500 W; negative charges |
+| Switch | Schedule {times} | one per schedule | `sysSwitch` | |
+| Binary sensor | Schedules Active | `binary_sensor.jackery_schedules_active` | `workModel` | On in the Custom mode |
 | Switch | Follow Meter Power | `switch.jackery_follow_meter_power` | `isFollowMeterPw` | Only available in Benutzerdefiniert mode |
 | Button | Reboot | `button.jackery_reboot` | `reboot=1` | Useful to restore SmartMeter LAN mode |
 

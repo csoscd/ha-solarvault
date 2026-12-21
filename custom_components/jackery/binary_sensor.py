@@ -18,6 +18,9 @@ async def async_setup_entry(
 ) -> None:
     """Add the storm warning sensor once the device has answered the plan query."""
     coordinator = hass.data[DOMAIN][config_entry.entry_id]["coordinator"]
+    coordinator.schedules.add_listener(
+        lambda: async_add_entities([JackeryScheduleActiveSensor(coordinator, config_entry.entry_id)])
+    )
     coordinator.storm.add_listener(
         lambda: async_add_entities([JackeryStormRunningSensor(coordinator, config_entry.entry_id)])
     )
@@ -44,3 +47,15 @@ class JackeryStormRunningSensor(JackeryStormEntity, BinarySensorEntity):
             "start": dt_util.utc_from_timestamp(plan["start"]).isoformat(),
             "end": dt_util.utc_from_timestamp(plan["end"]).isoformat(),
         }
+
+
+class JackeryScheduleActiveSensor(JackeryStormEntity, BinarySensorEntity):
+    """On in the custom mode, the only mode in which the device executes schedules."""
+
+    _key = "schedules_active"
+    _attr_icon = "mdi:calendar-check-outline"
+
+    @property
+    def is_on(self) -> bool | None:
+        mode = self._coordinator._data_cache.get("workMode")
+        return None if mode is None else str(mode) == "4"

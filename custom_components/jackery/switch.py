@@ -13,6 +13,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import DOMAIN
+from .schedule_entity import JackeryScheduleSwitch, follow_schedules
 from .sensor import (
     COMM_MODE_LABELS,
     plug_comm_mode,
@@ -62,6 +63,13 @@ async def async_setup_entry(
         )
 
     coordinator.storm.add_listener(add_storm_switch)
+    follow_schedules(
+        coordinator,
+        config_entry.entry_id,
+        "switch",
+        lambda plan_id: JackeryScheduleSwitch(coordinator, config_entry.entry_id, plan_id),
+        async_add_entities,
+    )
 
     entities: list[SwitchEntity] = []
 

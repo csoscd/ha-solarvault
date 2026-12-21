@@ -1,4 +1,4 @@
-"""Storm warning plans as a calendar."""
+"""Calendars: storm warning plans and schedules."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -12,6 +12,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from . import DOMAIN
+from .schedule_calendar import JackeryScheduleCalendar
 from .storm_entity import JackeryStormEntity
 
 _SUMMARY = {"de": "Sturmwarnung", "fr": "Alerte tempête"}
@@ -20,10 +21,13 @@ _SUMMARY = {"de": "Sturmwarnung", "fr": "Alerte tempête"}
 async def async_setup_entry(
     hass: HomeAssistant, config_entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
-    """Add the calendar once the device has answered the plan query."""
+    """Add each calendar once the device has answered the query for it."""
     coordinator = hass.data[DOMAIN][config_entry.entry_id]["coordinator"]
     coordinator.storm.add_listener(
         lambda: async_add_entities([JackeryStormCalendar(coordinator, config_entry.entry_id)])
+    )
+    coordinator.schedules.add_listener(
+        lambda: async_add_entities([JackeryScheduleCalendar(coordinator, config_entry.entry_id)])
     )
 
 

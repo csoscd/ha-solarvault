@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import DOMAIN
+from .schedule_entity import JackerySchedulePower, follow_schedules
 
 if TYPE_CHECKING:
     from .sensor import JackeryDataCoordinator
@@ -75,6 +76,14 @@ async def async_setup_entry(
     if coordinator is None:
         _LOGGER.warning("Coordinator not ready for numbers")
         return
+
+    follow_schedules(
+        coordinator,
+        config_entry.entry_id,
+        "number",
+        lambda plan_id: JackerySchedulePower(coordinator, config_entry.entry_id, plan_id),
+        async_add_entities,
+    )
 
     entities = []
     for key, cfg in NUMBERS.items():

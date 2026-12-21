@@ -1,4 +1,5 @@
 {
+  "selector": {"weekdays": {"options": {"mon": "Montag", "tue": "Dienstag", "wed": "Mittwoch", "thu": "Donnerstag", "fri": "Freitag", "sat": "Samstag", "sun": "Sonntag"}}},
     "config": {
         "step": {
             "user": {
@@ -58,9 +59,11 @@
     },
     "entity": {
         "binary_sensor": {
+            "schedules_active": {"name": "Zeitpläne wirksam"},
             "storm_warning_running": {"name": "Sturmwarnung läuft"}
         },
         "calendar": {
+            "schedule": {"name": "Zeitplan"},
             "storm_warning": {"name": "Sturmwarnung"}
         },
         "select": {
@@ -83,6 +86,7 @@
             }
         },
         "number": {
+            "schedule_power": {"name": "Zeitplan {time} Leistung"},
             "max_feed_in_power": {
                 "name": "Max. Einspeiseleistung (OnGrid)"
             },
@@ -100,6 +104,7 @@
             }
         },
         "switch": {
+            "schedule_enabled": {"name": "Zeitplan {time}"},
             "storm_warning": {"name": "Sturmwarnung"},
             "auto_standby_allowed": {
                 "name": "Auto-Standby erlaubt"
@@ -518,6 +523,8 @@
         }
     },
     "services": {
+        "set_schedule": {"name": "Zeitplan setzen", "description": "Legt einen Zeitplan des benutzerdefinierten Modus an oder ändert den mit der angegebenen ID.", "fields": {"power": {"name": "Leistung", "description": "Positiv entlädt ins Hausnetz, negativ lädt aus dem Netz."}, "start": {"name": "Start", "description": "Uhrzeit."}, "end": {"name": "Ende", "description": "Uhrzeit."}, "days": {"name": "Wochentage", "description": "Bei einem neuen Plan ohne Angabe alle Tage."}, "enabled": {"name": "Aktiv", "description": "Ob der Plan ausgeführt wird."}, "id": {"name": "ID", "description": "Ändert diesen Plan; leer lassen, um einen anzulegen."}, "config_entry_id": {"name": "SolarVault", "description": "Nur bei mehreren Geräten nötig."}}},
+        "delete_schedule": {"name": "Zeitplan löschen", "description": "Löscht einen Zeitplan des benutzerdefinierten Modus.", "fields": {"id": {"name": "ID", "description": "ID des Zeitplans."}, "config_entry_id": {"name": "SolarVault", "description": "Nur bei mehreren Geräten nötig."}}},
         "set_storm_warning": {
             "name": "Sturmwarnung setzen",
             "description": "Legt ein Ladefenster an oder ändert das mit derselben ID. Schaltet den Schalter Sturmwarnung ein.",
@@ -538,6 +545,20 @@
         }
     },
     "exceptions": {
+        "schedule_invalid_title": {"message": "Der Titel ist die Leistung in Watt, z. B. 150 zum Entladen oder -400 zum Laden."},
+        "schedule_invalid_power": {"message": "Die Leistung darf nicht 0 sein und in beide Richtungen höchstens {max} W betragen."},
+        "schedule_same_start_end": {"message": "Start und Ende müssen sich unterscheiden."},
+        "schedule_no_day": {"message": "Mindestens einen Wochentag wählen."},
+        "schedule_overlap": {"message": "Die Zeiten überschneiden sich mit dem Zeitplan {other}. Das Gerät nimmt keine überschneidenden Pläne an, auch nicht an verschiedenen Tagen."},
+        "schedule_too_many": {"message": "Das Gerät fasst höchstens {max} Zeitpläne."},
+        "schedule_invalid_id": {"message": "Die ID darf höchstens {max} ASCII-Zeichen haben."},
+        "schedule_unknown_id": {"message": "Es gibt keinen Zeitplan mit der ID {id}."},
+        "schedule_incomplete": {"message": "Ein neuer Zeitplan braucht Start, Ende und Leistung."},
+        "schedule_not_supported": {"message": "Das Gerät hat die Zeitplan-Abfrage nicht beantwortet."},
+        "schedule_repeat_required": {"message": "Zeitpläne wiederholen sich immer: bitte täglich oder wöchentlich wählen."},
+        "schedule_repeat_unsupported": {"message": "Möglich ist nur eine tägliche oder wöchentliche Wiederholung ohne Enddatum."},
+        "schedule_only_series": {"message": "Ein einzelner Tag lässt sich nicht ändern oder löschen, bitte alle zukünftigen Termine wählen."},
+        "schedule_times": {"message": "Ein Zeitplan braucht eine Start- und eine Endzeit mit weniger als 24 Stunden Abstand."},
         "storm_invalid_id": {"message": "Die ID darf höchstens {max} ASCII-Zeichen haben."},
         "storm_end_before_start": {"message": "Das Ende muss nach dem Beginn liegen."},
         "storm_end_in_past": {"message": "Das Ende liegt in der Vergangenheit."},

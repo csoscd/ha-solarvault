@@ -36,6 +36,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import DOMAIN, find_device
+from .schedule import TYPE_SCHEDULE, ScheduleManager
 from .storm import TYPE_STORM_LIST, StormManager
 
 _LOGGER = logging.getLogger(__name__)
@@ -1444,6 +1445,7 @@ class JackeryDataCoordinator:
         self.add_entities_callback: Any = None
         self.add_switch_entities_callback: Any = None
         self.storm = StormManager(self)
+        self.schedules = ScheduleManager(self)
         self._data_cache: dict[str, Any] = {}
 
         # Device meta — populated from first MQTT message, used to update device registry (Ü2/Ü3)
@@ -1819,6 +1821,10 @@ class JackeryDataCoordinator:
                 # Type 43: storm warning plan list (response to the type-42 query)
                 elif msg_code == TYPE_STORM_LIST:
                     self.storm.handle_list(body)
+
+                # Type 104: schedules of the custom mode (reply to the list query and to changes)
+                elif msg_code == TYPE_SCHEDULE:
+                    self.schedules.handle_reply(body)
 
                 # Type 123: Auth error from device
                 elif msg_code == 123 and isinstance(body, dict):
@@ -2694,6 +2700,10 @@ class JackeryDataCoordinator:
                 await self.storm.async_query()
             except Exception as e:
                 _LOGGER.debug("Error querying storm warning plans (type-42): %s", e)
+            try:
+                await self.schedules.async_query()
+            except Exception as e:
+                _LOGGER.debug("Error querying schedules (type-104): %s", e)
 
         # 3. Poll sub-devices (type-100): battery packs (1), CTs (2), SmartMeter 3P (3), Plugs (6)
         # Each category is isolated so a publish failure for one does not suppress the others.

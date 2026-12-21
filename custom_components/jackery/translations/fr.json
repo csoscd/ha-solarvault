@@ -1,4 +1,5 @@
 {
+  "selector": {"weekdays": {"options": {"mon": "Lundi", "tue": "Mardi", "wed": "Mercredi", "thu": "Jeudi", "fri": "Vendredi", "sat": "Samedi", "sun": "Dimanche"}}},
     "config": {
         "step": {
             "user": {
@@ -58,9 +59,11 @@
     },
     "entity": {
         "binary_sensor": {
+            "schedules_active": {"name": "Programmations actives"},
             "storm_warning_running": {"name": "Alerte tempête en cours"}
         },
         "calendar": {
+            "schedule": {"name": "Programmation"},
             "storm_warning": {"name": "Alerte tempête"}
         },
         "select": {
@@ -83,6 +86,7 @@
             }
         },
         "number": {
+            "schedule_power": {"name": "Programmation {time} puissance"},
             "max_feed_in_power": {
                 "name": "Puissance maximale d'injection réseau"
             },
@@ -100,6 +104,7 @@
             }
         },
         "switch": {
+            "schedule_enabled": {"name": "Programmation {time}"},
             "storm_warning": {"name": "Alerte tempête"},
             "auto_standby_allowed": {
                 "name": "Autoriser la veille automatique"
@@ -518,6 +523,8 @@
         }
     },
     "services": {
+        "set_schedule": {"name": "Définir une programmation", "description": "Ajoute une programmation du mode personnalisé ou modifie celle avec l'identifiant donné.", "fields": {"power": {"name": "Puissance", "description": "Positive : décharge vers la maison ; négative : charge depuis le réseau."}, "start": {"name": "Début", "description": "Heure."}, "end": {"name": "Fin", "description": "Heure."}, "days": {"name": "Jours", "description": "Tous les jours si vide pour une nouvelle programmation."}, "enabled": {"name": "Active", "description": "Si la programmation est exécutée."}, "id": {"name": "Identifiant", "description": "Modifie cette programmation ; vide pour en ajouter une."}, "config_entry_id": {"name": "SolarVault", "description": "Nécessaire seulement avec plusieurs appareils."}}},
+        "delete_schedule": {"name": "Supprimer une programmation", "description": "Supprime une programmation du mode personnalisé.", "fields": {"id": {"name": "Identifiant", "description": "Identifiant de la programmation."}, "config_entry_id": {"name": "SolarVault", "description": "Nécessaire seulement avec plusieurs appareils."}}},
         "set_storm_warning": {
             "name": "Définir une alerte tempête",
             "description": "Crée une fenêtre de charge ou modifie celle qui a le même ID. Active l'interrupteur d'alerte tempête.",
@@ -538,6 +545,20 @@
         }
     },
     "exceptions": {
+        "schedule_invalid_title": {"message": "Le titre est la puissance en watts, p. ex. 150 pour décharger ou -400 pour charger."},
+        "schedule_invalid_power": {"message": "La puissance ne doit pas être 0 et au maximum {max} W dans chaque sens."},
+        "schedule_same_start_end": {"message": "Le début et la fin doivent être différents."},
+        "schedule_no_day": {"message": "Choisissez au moins un jour."},
+        "schedule_overlap": {"message": "Les horaires chevauchent la programmation {other}. L'appareil n'accepte pas de chevauchement, même des jours différents."},
+        "schedule_too_many": {"message": "L'appareil accepte au maximum {max} programmations."},
+        "schedule_invalid_id": {"message": "L'identifiant peut contenir au maximum {max} caractères ASCII."},
+        "schedule_unknown_id": {"message": "Aucune programmation avec l'identifiant {id}."},
+        "schedule_incomplete": {"message": "Une nouvelle programmation exige début, fin et puissance."},
+        "schedule_not_supported": {"message": "L'appareil n'a pas répondu à la demande de programmations."},
+        "schedule_repeat_required": {"message": "Les programmations se répètent toujours : choisissez quotidien ou hebdomadaire."},
+        "schedule_repeat_unsupported": {"message": "Seule une répétition quotidienne ou hebdomadaire sans date de fin est possible."},
+        "schedule_only_series": {"message": "Un jour isolé ne peut pas être modifié ni supprimé, choisissez tous les événements à venir."},
+        "schedule_times": {"message": "Une programmation exige une heure de début et de fin séparées de moins de 24 heures."},
         "storm_invalid_id": {"message": "L'ID peut contenir au maximum {max} caractères ASCII."},
         "storm_end_before_start": {"message": "La fin doit être postérieure au début."},
         "storm_end_in_past": {"message": "La fin est dans le passé."},
