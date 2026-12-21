@@ -3059,6 +3059,9 @@ class JackerySensor(SensorEntity):
 class JackerySubDeviceSensor(SensorEntity):
     """Jackery Smart Plug / CT Sub-device Sensor."""
 
+    # Numbers, ENUM keys and strings; without HA installed (lint job) mypy would infer float
+    _attr_native_value: Any = None
+
     def __init__(
         self,
         plug_sn: str,
