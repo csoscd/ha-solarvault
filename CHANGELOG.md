@@ -12,6 +12,7 @@ name, choose **Install another version**, then restart Home Assistant.
 - **Schedules:** add, change and delete the charge and discharge times of the custom mode in Home Assistant, with
   your own power. Comes as a calendar, a power number and a switch per schedule, a "schedules active" sensor and two
   actions. [How to use it](README.md#schedules)
+  Schedules run in the work mode *Custom* only.
 - **Storm warning:** set, change and delete charging windows from Home Assistant, e.g. for cheap tariff hours or
   before severe weather. Comes as a switch, a calendar, a "running" sensor and two actions.
   [How to use it](README.md#storm-warning)

@@ -23,7 +23,7 @@
 #### 2.9.0 (pre-release) – Schedules and storm warning
 
 - **Plan charging and discharging** with your own power, repeated daily or weekly, in the calendar "Schedule".
-  [How to use schedules](#schedules)
+  [How to use schedules](#schedules) · [Automations](#automations-with-schedules)
 
 - **Charge from the grid when you want to:** set a time window in the calendar "Storm Warning", e.g. for cheap tariff
   hours or before severe weather. [How to set a window](#storm-warning)
@@ -170,51 +170,141 @@ the device. The entities appear only if your device answers the query (tested wi
 
 ### Schedules
 
-The schedules of the app's custom mode, now editable in Home Assistant. Each one charges or discharges with a fixed
-power between two times of day, on the weekdays you choose.
+With schedules you decide **when** the SolarVault charges or discharges, and **with how much power**. These are the
+same schedules as in the app's custom mode: what you set here shows up in the app and the other way round.
 
-**The power has a sign:** positive feeds into your house (discharge), negative draws from the grid (charge).
+**The power has a sign:**
 
-| In the calendar, the title | means |
+| You enter | What happens |
 |---|---|
-| `150` or `150 W` | discharge with 150 W |
-| `-400` or `-400 W` | charge with 400 W |
-| `-400 W ⏸` | switched off |
+| `150` | **discharge**: 150 W go from the battery into your house |
+| `-400` | **charge**: 400 W are drawn from the grid into the battery |
 
-**Schedules only run in the work mode *Custom*.** The sensor *Schedules Active* shows whether that is the case; the
-integration does not switch the mode for you.
+> **Schedules only run in the work mode *Custom*.** In all other modes they are stored but do nothing.
+> The sensor *Schedules Active* tells you whether they are running at the moment.
 
-#### Add a schedule
+#### Your first schedule
 
 1. Open **Calendar** in the sidebar and tick **Schedule**.
-2. **Add event**, choose the calendar *Schedule*.
-3. Title: the power, e.g. `-400`. Enter start and end.
-4. **Repeat** daily or weekly, without an end date. The device knows no one-off schedules.
+2. Click **Add event** and choose the calendar *Schedule*.
+3. As the **title** enter only the power, e.g. `-400` (a `W` behind it is fine).
+4. Enter start and end. Leave *All day* off.
+5. Under **Repeat** choose *daily* or *weekly* (with the weekdays you want), without an end date.
+6. Save. Then set the **Work Mode** to *Custom* when you want the schedules to run.
 
-To change or delete one, click an event and choose **all future events**; single days cannot be changed.
+#### Change, pause, delete
 
-Each schedule also has a number (power) and a switch (on/off) named after its times.
+Click the event in the calendar. When asked, choose **all future events**: single days cannot be changed.
 
-#### Automations
+| You want to | Do this |
+|---|---|
+| change power or time | edit title, start or end |
+| pause a schedule | add `⏸` to the title (`-400 W ⏸`), or turn off its switch |
+| resume it | remove `⏸`, or turn the switch on |
+| delete it | delete the event |
+
+Every schedule also has a **number** (its power) and a **switch** (on/off), named after its times, e.g.
+*Schedule 12:00-14:00 power*. Like *Follow Meter Power* they are greyed out unless the work mode is *Custom*.
+The calendar works in every mode, so you can prepare schedules in advance.
+
+#### The calendar bothers you while you do not use it?
+
+- **Just hide it in the calendar view:** remove the tick at *Schedule*.
+- **Switch it off completely:** **Settings → Devices & services → Entities**, search for *Schedule*, open the calendar,
+  click the cog and turn off **Enabled**. It disappears everywhere, including dashboard cards. Your schedules stay on
+  the device and the actions keep working. To edit them in the calendar again, enable it again.
+
+#### Good to know
+
+- At most 2500 W in either direction. Very small values do nothing: charging with 100 W worked, with 20 W not.
+- Schedules must not overlap, not even on different weekdays.
+- At most 20 schedules.
+- A schedule always repeats. For a one-off charge use the [storm warning](#storm-warning).
+- Charging costs grid power every time the schedule runs. Delete or pause test schedules.
+
+### Automations with schedules
+
+| What you can do | How |
+|---|---|
+| add or change a schedule | action `jackery.set_schedule` |
+| delete a schedule | action `jackery.delete_schedule` |
+| change only the power, or pause | the number and switch of a schedule (*Custom* mode only) |
+| switch the work mode | action `select.select_option` on *Work Mode*, option `custom` or `self_consumption` |
+| react to the mode | sensor *Schedules Active* |
+
+The entity IDs below are examples. They depend on your Home Assistant language, so pick your own entities in the
+editor.
+
+**Give your schedule a name.** With `id` you choose it yourself (at most 12 characters, e.g. `night` or `pv`). The
+first call creates the schedule, every later call changes it, and values you leave out are kept:
 
 ```yaml
 action: jackery.set_schedule
 data:
+  id: night
   power: -600        # charge with 600 W
-  start: "12:00"
-  end: "14:00"
-  days: [mon, tue, wed, thu, fri]
+  start: "02:00"
+  end: "04:00"
+  days: [mon, tue, wed, thu, fri]   # leave out for every day
 ```
 
-`jackery.set_schedule` with an `id` changes that schedule, and values you leave out are kept;
-`jackery.delete_schedule` removes it. The `id` is an attribute of the number and the switch of a schedule. To follow your solar surplus, set the power number of one schedule from an automation. Every
-change is stored in the device, so do not do this more often than needed.
+```yaml
+action: jackery.set_schedule
+data:
+  id: night
+  power: -1200       # same times, more power
+```
 
-#### Limits
+For schedules you created in the calendar, the `id` is an attribute of their number and switch.
 
-- At most 2500 W in either direction. Very small values do nothing: charging with 100 W worked, with 20 W not.
-- Schedules must not overlap, not even on different weekdays. The device would drop the second one silently.
-- At most 20 schedules.
+**Use schedules only during the night:**
+
+```yaml
+alias: Custom mode at night
+triggers:
+  - trigger: time
+    at: "00:00:00"
+    id: custom
+  - trigger: time
+    at: "06:00:00"
+    id: self_consumption
+actions:
+  - action: select.select_option
+    target:
+      entity_id: select.jackery_work_mode
+    data:
+      option: "{{ trigger.id }}"
+```
+
+**Charge with your solar surplus.** `sensor.my_solar_surplus` stands for your own sensor: the power in watts which is
+available for charging, including what is being charged already.
+
+```yaml
+alias: Charge with solar surplus
+triggers:
+  - trigger: time_pattern
+    minutes: "/15"
+conditions:
+  - condition: state
+    entity_id: binary_sensor.jackery_schedules_active
+    state: "on"
+  - condition: time
+    after: "10:00:00"
+    before: "16:00:00"
+actions:
+  - variables:
+      surplus: "{{ states('sensor.my_solar_surplus') | int(0) }}"
+  - action: jackery.set_schedule
+    data:
+      id: pv
+      start: "10:00"
+      end: "16:00"
+      power: "{{ -([[surplus, 100] | max, 2500] | min) }}"
+      enabled: "{{ surplus >= 100 }}"
+```
+
+Every change is stored in the device. We do not know how many changes its memory takes, so do not adjust more often
+than you need to (the example does it every 15 minutes).
 
 ### Device alerts
 

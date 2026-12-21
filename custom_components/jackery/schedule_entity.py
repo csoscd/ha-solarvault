@@ -32,6 +32,12 @@ class JackeryScheduleEntity(JackeryStormEntity):
         return self._coordinator.schedules.get(self._plan_id)
 
     @property
+    def available(self) -> bool:
+        """Like "follow meter": not usable while the work mode ignores schedules."""
+        mode = self._coordinator._data_cache.get("workMode")
+        return mode is None or str(mode) == "4"
+
+    @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """The ID which the actions need."""
         return {"id": self._plan_id}

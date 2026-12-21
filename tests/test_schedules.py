@@ -296,3 +296,29 @@ async def test_active_sensor_follows_the_work_mode(hass):
         coordinator._distribute_data(coordinator._data_cache)
         await hass.async_block_till_done()
         assert hass.states.get(sensor).state == "on"
+
+
+async def test_power_and_switch_are_unavailable_outside_the_custom_mode(hass):
+    async with _running(hass) as (send, entity_id, _written, _calendar, coordinator):
+        coordinator._data_cache["workMode"] = 2
+        await send(_list(_task()))
+        entities = [entity_id("number", "schedule_111_power"), entity_id("switch", "schedule_111_enabled")]
+        assert [hass.states.get(e).state for e in entities] == ["unavailable", "unavailable"]
+        assert hass.states.get(entity_id("calendar", "schedule")).state != "unavailable"
+        coordinator._data_cache["workMode"] = 4
+        coordinator._distribute_data(coordinator._data_cache)
+        await hass.async_block_till_done()
+        assert [hass.states.get(e).state for e in entities] == ["150", "on"]
+
+
+async def test_named_schedule_is_created_then_changed(hass):
+    # the pattern the README recommends for automations
+    async with _running(hass) as (send, _entity_id, written, *_):
+        await send(_list())
+        await hass.services.async_call(
+            DOMAIN, "set_schedule", {"id": "pv", "power": -100, "start": "10:00", "end": "16:00", "enabled": False},
+            blocking=True,
+        )
+        assert written()[-1] == (1, _task("pv", "10:00", "16:00", mode=1, pw=100, on=0))
+        await hass.services.async_call(DOMAIN, "set_schedule", {"id": "pv", "power": -900, "enabled": True}, blocking=True)
+        assert written()[-1] == (1, _task("pv", "10:00", "16:00", mode=1, pw=900))
