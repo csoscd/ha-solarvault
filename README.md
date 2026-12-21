@@ -18,6 +18,15 @@
 
 ---
 
+### Disclaimer
+
+⚠️ **Use this integration at your own risk.** It is not made, checked or supported by Jackery. It is provided as is,
+without any warranty. It changes settings of your device over an undocumented interface, and everything said about the
+device here comes from own tests and firmware analysis and may be wrong or change with a firmware update. No liability
+is accepted for damage to the device, loss of warranty, costs or any other consequences.
+
+---
+
 ### What's new
 
 #### 2.9.0 – Schedules and storm warning
@@ -256,12 +265,13 @@ Reading does not write, so simply using the integration causes no wear.
 | every 10 seconds | about 12 days |
 
 These figures are an estimate: the behaviour was read from firmware 1.6.0 and not measured, the memory chip is
-unknown (100,000 cycles is a common datasheet value) and it may last much longer. How other settings are stored has
-not been examined.
+unknown (100,000 cycles is a common datasheet value) and it may last longer or **shorter**. How other settings are
+stored has not been examined. **No guarantee of any kind; you use this at your own risk**, see
+[Disclaimer](#disclaimer).
 
 **What to do**
 
-- A few changes per day are no problem.
+- Write only as often as you really need to. Nobody can tell you a number of changes which is guaranteed to be safe.
 - Do **not** regulate the output power continuously, e.g. a zero feed-in automation which adjusts
   *Default Output Power* or a schedule following your meter. For that use the device's own
   *Self-Consumption* mode or *Follow Meter Power*.
