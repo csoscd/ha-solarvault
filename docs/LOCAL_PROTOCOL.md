@@ -536,7 +536,7 @@ Request and reply both use type 104 (reply `cmd` 112).
 
 - Every `actionType` 1 (also with identical content) and every deleted `tid` (`actionType` 2) rewrites the stored
   list: one 4 KB sector of the external SPI flash is erased and programmed. No wear levelling. `actionType` 4 does
-  not write.
+  not write. The integration (since 2.9.1) does not send a schedule which equals the last list reply.
 - The same stored document holds `defaultPw`; each changed value (type 1, cmd 5) rewrites the same sector.
 - Storm windows (type 40) are stored the same way in another sector.
 - Do not use these commands for continuous control. See the README,
