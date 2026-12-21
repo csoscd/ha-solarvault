@@ -338,7 +338,7 @@ Unique IDs use the pattern `jackery_{device_sn}_http_sm1p_{smartmeter_sn}_{key}`
 ## Expansion battery sensors (BP2500, devType=1, subType=0)
 
 Entity IDs include the BP2500's serial number. SOC and power (since v2.7.0) appear only if the SolarVault answers the battery poll, and become unavailable after
-60 s without an answer. The energy counters update about every 10 minutes.
+60 s without an answer. An idle battery reports no power fields; the power sensors then show 0 W. The energy counters update about every 10 minutes.
 
 | Entity name | entity_id | MQTT field |
 |---|---|---|

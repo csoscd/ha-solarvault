@@ -375,6 +375,8 @@ Polled and evaluated by the integration since v2.7.0.
 | `inPw` / `outPw` | W | Charge / discharge power of this pack |
 | `commState` | – | `1`=online |
 
+While a pack is idle `inPw` and `outPw` are **omitted** (observed with both BP2500, app shows 0 W).
+
 ---
 
 ## 8. Control Commands

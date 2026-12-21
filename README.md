@@ -257,6 +257,16 @@ Every push and pull request runs three GitHub Actions jobs automatically:
 
 ---
 
+### What's new in v2.7.1
+
+- **Battery power shown as unavailable while idle:** the SolarVault leaves out the power fields of an idle
+  expansion battery. They now count as 0 W, so Charge Power and Discharge Power stay available and no old value
+  sticks.
+
+**Who is affected:** Users of v2.7.0 with expansion batteries. **Upgrade notes:** restart Home Assistant.
+
+---
+
 ### What's new in v2.7.0
 
 - **Live values for expansion batteries (BP2500):** SOC, charge power and discharge power per battery.

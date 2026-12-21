@@ -76,6 +76,23 @@ async def test_answer_creates_and_updates_sensors(hass):
         assert float(state("dischargepower")) == 120
 
 
+async def test_idle_pack_without_power_fields_reports_zero(hass):
+    """Observed on real hardware: an idle pack answers with batSoc and commState only."""
+    idle = {"cmd": 110, "devType": 1,
+            "batteryPacks": [{"deviceSn": _BP, "devType": 1, "subType": 0, "commState": 1, "batSoc": 4}]}
+    async with _running(hass) as (send, state, _, _coordinator):
+        await send(101, idle)
+        assert float(state("chargepower")) == 0
+        assert float(state("dischargepower")) == 0
+
+        # the last power value must not stick once the fields disappear
+        await send(101, _packs(inPw=250, outPw=0))
+        assert float(state("chargepower")) == 250
+        await send(101, idle)
+        assert float(state("chargepower")) == 0
+        assert float(state("soc")) == 4
+
+
 async def test_disconnected_pack_is_unavailable(hass):
     async with _running(hass) as (send, state, _, _coordinator):
         await send(101, _packs())

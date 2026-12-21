@@ -1890,7 +1890,11 @@ class JackeryDataCoordinator:
                 sn = _subdevice_sn(item)
                 if not sn or sn == self._device_sn:
                     continue
-                packs.setdefault(sn, {}).update({k: v for k, v in item.items() if v is not None})
+                # The device omits inPw/outPw while a pack is idle: missing means 0 W,
+                # otherwise the last power value would stick.
+                packs.setdefault(sn, {}).update(
+                    {"inPw": 0, "outPw": 0, **{k: v for k, v in item.items() if v is not None}}
+                )
                 self._battery_pack_last_seen[sn] = now_ts
                 updated = True
 
