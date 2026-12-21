@@ -58,6 +58,10 @@ and this is sent only occasionally (not on every rejected command).
 | 2 | device → HA | status | Full device status | ~11 s |
 | 23 | device → HA | status/event | Cumulative energy statistics | ~10 min |
 | 25 | HA → device | action | Poll request for type-2 status | ~11 s |
+| 40 | HA → device | action | Set/change a storm warning window (§8.6) | on demand |
+| 41 | HA → device | action | Delete a storm warning window (§8.6) | on demand |
+| 42 | HA → device | action | Query storm warning windows (§8.6) | ~30 s |
+| 43 | device → HA | event | Storm warning window list | reply to type-42 |
 | 100 | HA → device | action | Poll request for sub-device list | ~11 s |
 | 101 | device → HA | event | Sub-device full list (CTs, plugs) | ~11 s |
 | 102 | device → HA | event | Sub-device incremental update | not observed on SV3 Pro Max |
@@ -269,8 +273,8 @@ Response to a type-105 poll request. Contains additional fields not in type-2.
 | `isAutoStandby` | Auto-standby allowed: `1`=yes |
 | `maxFeedGrid` | Max export to public grid (W); writable |
 | `chargePlanPw` | Scheduled charge power (cloud-only; always `0` locally) |
-| `wps` | Storm Warning switch (cloud-only; always `0` locally) |
-| `wpc` | Storm Warning plan count (cloud-only; always `0` locally) |
+| `wps` | Storm Warning setting (`1`=on), writable via type-1/cmd-5; see §8.6 |
+| `wpc` | Number of storm warning windows |
 | `funcEnable` | Feature enable bitmask (see §6) |
 
 ---
@@ -469,10 +473,29 @@ Device responds with type-106.
 
 | Command | Reason |
 |---------|--------|
-| Storm Warning (`wps`, `SendWeatherAlert`) | Cloud/BLE only (`bleMsgType=0`); MQTT ignored |
 | Time-based schedules | Cloud-managed exclusively |
 | KI strategy selection | Cloud-managed exclusively |
 | SmartMeter `commMode` switch | Device decides autonomously; no MQTT interface |
+
+### 8.6 Storm Warning (types 40–43, verified with firmware 1.6.0)
+
+A window makes the unit charge fully from the grid while the setting `wps` is `1`. With `wps=0` the window is reported
+as running (`status 1`) but nothing is charged. Forced charging (`socForceChg`) is not needed.
+
+| Purpose | Request | Answer |
+|---|---|---|
+| Setting on/off | type 1, body `{"cmd":5,"rc":1,"wps":1}` | type 2, `cmd` 107 |
+| Set or change | type 40, body `{"alertId":"900","manual":1,"startTs":<s>,"endTs":<s>}` | none |
+| Delete | type 41, body `{"alertId":"900"}` | none |
+| List | type 42, body `{}` | type 43 |
+
+```json
+{"type": 43, "body": {"cmd": 23, "storm": [
+  {"alertId": "900", "manual": 1, "startTs": 1797854400, "endTs": 1797854700, "status": 0}]}}
+```
+
+`status`: `0`=planned, `1`=running. Expired windows disappear from the list. The same `alertId` overwrites a window.
+From the firmware (not tested): the ID buffer is 24 bytes and the list takes about ten entries.
 
 ---
 
@@ -600,5 +623,5 @@ Positive = net charging, negative = net discharging. Note that `batInPw`/`batOut
 | **Type 102 / 107** | Not observed on SV3 Pro Max. May require different firmware. |
 | **`funcEnable` bit 31** | Always set on SV3 Pro Max (value `2147483648`). Meaning unknown. |
 | **SmartMeter `commMode`** | Switches from LAN→Cloud autonomously after internet outages. Only SolarVault reboot restores LAN mode. Cannot be forced via MQTT. |
-| **Time-based schedules** | `wps`, `wpc`, `chargePlanPw` always `0` locally; schedules are cloud-managed. |
+| **Time-based schedules** | `chargePlanPw` was always `0` locally. The firmware also handles types 104 and 113 (timer tasks, AI plans), untested. |
 | **KI mode sub-strategies** | All sub-strategies (Balanced, Arbitrage, …) report identical `workModel=8` locally. |

@@ -25,6 +25,7 @@
 - Periodic data requests every **10 seconds**
 - Real-time **power sensors** (W) and cumulative **energy sensors** (kWh)
 - **Battery SoC** in percent with proper scaling
+- **Storm warning** switch, calendar and actions for planned charging from the grid
 - **Per expansion battery (BP2500)**: SOC, charge and discharge power, charged and discharged energy
 - Ready-to-use example configuration for **Energy Flow Card Plus**
 
@@ -254,6 +255,61 @@ Every push and pull request runs three GitHub Actions jobs automatically:
 | **Validate** | HACS validation, Hassfest validation |
 
 [Dependabot](https://docs.github.com/en/code-security/dependabot) is configured to keep GitHub Actions versions up to date (weekly, Mondays).
+
+---
+
+### Storm warning
+
+While a storm warning window runs, the SolarVault charges **fully from the grid** (about 2500 W on a Pro Max) and
+supplies the house only during a power cut. A window can be used for any planned charging, e.g. cheap tariff hours.
+
+| Entity / action | Purpose |
+|---|---|
+| Switch *Storm Warning* | The app setting. Windows charge only while it is on. With it on, Jackery's weather warnings can also start charging. |
+| Calendar *Storm Warning* | Every window is one event; create, change and delete them here. Windows made in the app show up too. The device stores no title. |
+| Binary sensor *Storm Warning Running* | On while a window is charging. |
+| `jackery.set_storm_warning` | `start`, `end`, optional `id`. The same `id` changes the window. Turns the switch on. |
+| `jackery.delete_storm_warning` | `id`. Stops a running window at once. |
+
+Charge during a cheap tariff window:
+
+```yaml
+action: jackery.set_storm_warning
+data:
+  id: tariff
+  start: "{{ today_at('02:00') + timedelta(days=1) }}"
+  end: "{{ today_at('04:00') + timedelta(days=1) }}"
+```
+
+Charge ahead of a weather warning (replace the trigger entity with your warning sensor, e.g. DWD):
+
+```yaml
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.dwd_weather_warnings_current_warning_level
+    above: 2
+actions:
+  - action: jackery.set_storm_warning
+    data:
+      id: weather
+      start: "{{ now() }}"
+      end: "{{ now() + timedelta(hours=3) }}"
+```
+
+Limits: no recurring or all-day events, about ten windows, IDs of at most 23 characters. Expired windows are removed by
+the device. The entities appear only if your device answers the query (tested with firmware 1.6.0).
+
+---
+
+### What's new in v2.9.0
+
+- **Storm warning, controlled locally:** switch, calendar and "running" sensor, plus the actions
+  `jackery.set_storm_warning` and `jackery.delete_storm_warning`. See [Storm warning](#storm-warning).
+
+**Breaking change:** on devices which answer the query, the sensor "Storm Warning" (Inactive/Active) is
+**replaced by a switch**. It only ever showed whether the setting is on. Update dashboards and automations.
+
+**Upgrade notes:** restart Home Assistant.
 
 ---
 
@@ -499,8 +555,8 @@ where the Jackery app also hides the Max Output Power setting. Gated on `ability
 
 A new **Storm Warning** sensor (`storm_warning_active`) exposes the `wps` field
 from type-2/106 messages as an ENUM sensor (Inactive / Active). Storm Warning is
-controlled exclusively via the Jackery cloud (BLE/Cloud MQTT only — not reachable
-via local MQTT). The sensor shows whether a storm warning is currently active.
+the app setting. *(Corrected in v2.9.0: it is reachable via local MQTT, and the value only says whether the setting is
+on, not whether a warning is running.)*
 
 ---
 

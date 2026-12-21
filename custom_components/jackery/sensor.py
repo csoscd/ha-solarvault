@@ -30,11 +30,13 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import DOMAIN, find_device
+from .storm import TYPE_STORM_LIST, StormManager
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -1441,6 +1443,7 @@ class JackeryDataCoordinator:
         self._poll_105_counter: int = 2  # starts at threshold-1 so type-105 fires on first cycle
         self.add_entities_callback: Any = None
         self.add_switch_entities_callback: Any = None
+        self.storm = StormManager(self)
         self._data_cache: dict[str, Any] = {}
 
         # Device meta — populated from first MQTT message, used to update device registry (Ü2/Ü3)
@@ -1812,6 +1815,10 @@ class JackeryDataCoordinator:
                 elif msg_code == 107 and isinstance(body, dict):
                     self._merge_normalized_cache(body, is_live=True)
                     _LOGGER.debug("Received type-107 incremental update: %s", body)
+
+                # Type 43: storm warning plan list (response to the type-42 query)
+                elif msg_code == TYPE_STORM_LIST:
+                    self.storm.handle_list(body)
 
                 # Type 123: Auth error from device
                 elif msg_code == 123 and isinstance(body, dict):
@@ -2325,6 +2332,22 @@ class JackeryDataCoordinator:
             False
         )
 
+    async def async_publish_action(self, msg_type: int, body: dict[str, Any] | None) -> None:
+        """Publish one message on the action topic."""
+        if not self._device_sn:
+            return
+        payload = {
+            "type": msg_type,
+            "eventId": 0,
+            "messageId": random.randint(1000, 9999),
+            "ts": int(time.time()),
+            "token": self._token,
+            "body": body,
+        }
+        await ha_mqtt.async_publish(
+            self.hass, f"{self._topic_root}/device/{self._device_sn}/action", json.dumps(payload), 0, False
+        )
+
     async def async_control_main_device(self, params: dict[str, Any]) -> None:
         """Control main device via type 1, cmd 5."""
         if not self._device_sn:
@@ -2666,6 +2689,11 @@ class JackeryDataCoordinator:
                 _LOGGER.debug("Sent type-105 poll (full system state)")
             except Exception as e:
                 _LOGGER.warning("Error polling full system state (type-105): %s", e)
+            # Storm warning plans, same cadence; firmware without them does not answer
+            try:
+                await self.storm.async_query()
+            except Exception as e:
+                _LOGGER.debug("Error querying storm warning plans (type-42): %s", e)
 
         # 3. Poll sub-devices (type-100): battery packs (1), CTs (2), SmartMeter 3P (3), Plugs (6)
         # Each category is isolated so a publish failure for one does not suppress the others.
@@ -2952,8 +2980,15 @@ async def async_setup_entry(
     )
 
     entities = []
+    # A device with storm warning plans gets a switch instead of the old state sensor
+    registry = er.async_get(hass)
+    switch_uid = f"jackery_{device_sn or config_entry.entry_id}_switch_wps"
+    has_storm_switch = registry.async_get_entity_id("switch", DOMAIN, switch_uid) is not None
+
     for sensor_id, sensor_config in SENSORS.items():
         if sensor_config.get("json_key") is None:
+            continue
+        if sensor_id == "storm_warning_active" and has_storm_switch:
             continue
 
         entity = JackerySensor(

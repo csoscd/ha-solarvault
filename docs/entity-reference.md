@@ -202,6 +202,9 @@ or under **Settings → Devices & Services → Jackery → your device → entit
 | Switch | Auto Standby Allowed | `switch.jackery_auto_standby_allowed` | `isAutoStandby` | |
 | Switch | EPS Switch | `switch.jackery_eps_switch` | `swEps` | |
 | Switch | Off-Grid Fallback | `switch.jackery_off_grid_fallback` | `offGridDown` | Automatically activates EPS output on grid loss. Only effective when EPS Switch is off. |
+| Switch | Storm Warning | `switch.jackery_storm_warning` | `wps` | Replaces the former sensor. Windows charge only while on. |
+| Calendar | Storm Warning | `calendar.jackery_storm_warning` | types 40–43 | One event per charging window |
+| Binary sensor | Storm Warning Running | `binary_sensor.jackery_storm_warning_running` | `status`, `wps` | Attributes `id`, `start`, `end` |
 | Switch | Follow Meter Power | `switch.jackery_follow_meter_power` | `isFollowMeterPw` | Only available in Benutzerdefiniert mode |
 | Button | Reboot | `button.jackery_reboot` | `reboot=1` | Useful to restore SmartMeter LAN mode |
 

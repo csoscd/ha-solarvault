@@ -4,6 +4,7 @@ import time
 import pytest
 
 from custom_components.jackery.sensor import JackeryDataCoordinator
+from custom_components.jackery.storm import StormManager
 
 
 @pytest.fixture
@@ -40,6 +41,7 @@ def coordinator():
     coord.add_entities_callback = None
     coord.add_switch_entities_callback = None
     coord._data_cache = {}
+    coord.storm = StormManager(coord)
     coord._type2_live_seen = {}
     coord._http_sm_sensor_sns_created = set()
     coord._smartmeter_http_task = None

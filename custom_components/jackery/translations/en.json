@@ -57,6 +57,12 @@
         }
     },
     "entity": {
+        "binary_sensor": {
+            "storm_warning_running": {"name": "Storm Warning Running"}
+        },
+        "calendar": {
+            "storm_warning": {"name": "Storm Warning"}
+        },
         "select": {
             "auto_standby": {
                 "name": "Auto Standby Mode",
@@ -94,6 +100,7 @@
             }
         },
         "switch": {
+            "storm_warning": {"name": "Storm Warning"},
             "auto_standby_allowed": {
                 "name": "Auto Standby Allowed"
             },
@@ -509,5 +516,35 @@
             "http_sm1p_energy_import":  {"name": "Energy Import"},
             "http_sm1p_energy_export":  {"name": "Energy Export"}
         }
+    },
+    "services": {
+        "set_storm_warning": {
+            "name": "Set storm warning",
+            "description": "Creates a charging window, or changes the one with the same ID. Turns the storm warning switch on.",
+            "fields": {
+                "start": {"name": "Start", "description": "Start of the window."},
+                "end": {"name": "End", "description": "End of the window."},
+                "id": {"name": "ID", "description": "Name of the window, at most 23 characters. The same ID changes the existing window."},
+                "config_entry_id": {"name": "SolarVault", "description": "Only needed with more than one SolarVault."}
+            }
+        },
+        "delete_storm_warning": {
+            "name": "Delete storm warning",
+            "description": "Removes a charging window; a running one stops at once.",
+            "fields": {
+                "id": {"name": "ID", "description": "Name of the window, at most 23 characters. The same ID changes the existing window."},
+                "config_entry_id": {"name": "SolarVault", "description": "Only needed with more than one SolarVault."}
+            }
+        }
+    },
+    "exceptions": {
+        "storm_invalid_id": {"message": "The ID may have at most {max} ASCII characters."},
+        "storm_end_before_start": {"message": "The end must be after the start."},
+        "storm_end_in_past": {"message": "The end is in the past."},
+        "storm_too_many": {"message": "The device takes at most {max} storm warnings."},
+        "storm_unknown_id": {"message": "There is no storm warning with the ID {id}."},
+        "storm_not_supported": {"message": "The device has not answered the storm warning query."},
+        "storm_only_single_events": {"message": "Storm warnings have a start and an end time; all-day and recurring events are not possible."},
+        "storm_select_device": {"message": "Choose the SolarVault the action is meant for."}
     }
 }

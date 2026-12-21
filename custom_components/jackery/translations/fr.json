@@ -57,6 +57,12 @@
         }
     },
     "entity": {
+        "binary_sensor": {
+            "storm_warning_running": {"name": "Alerte tempête en cours"}
+        },
+        "calendar": {
+            "storm_warning": {"name": "Alerte tempête"}
+        },
         "select": {
             "auto_standby": {
                 "name": "Mode de veille automatique",
@@ -94,6 +100,7 @@
             }
         },
         "switch": {
+            "storm_warning": {"name": "Alerte tempête"},
             "auto_standby_allowed": {
                 "name": "Autoriser la veille automatique"
             },
@@ -509,5 +516,35 @@
             "http_sm1p_energy_import":  {"name": "Énergie importée"},
             "http_sm1p_energy_export":  {"name": "Énergie exportée"}
         }
+    },
+    "services": {
+        "set_storm_warning": {
+            "name": "Définir une alerte tempête",
+            "description": "Crée une fenêtre de charge ou modifie celle qui a le même ID. Active l'interrupteur d'alerte tempête.",
+            "fields": {
+                "start": {"name": "Début", "description": "Début de la fenêtre."},
+                "end": {"name": "Fin", "description": "Fin de la fenêtre."},
+                "id": {"name": "ID", "description": "Nom de la fenêtre, 23 caractères au maximum. Le même ID modifie la fenêtre existante."},
+                "config_entry_id": {"name": "SolarVault", "description": "Nécessaire uniquement avec plusieurs SolarVault."}
+            }
+        },
+        "delete_storm_warning": {
+            "name": "Supprimer une alerte tempête",
+            "description": "Supprime une fenêtre de charge ; une fenêtre en cours s'arrête immédiatement.",
+            "fields": {
+                "id": {"name": "ID", "description": "Nom de la fenêtre, 23 caractères au maximum. Le même ID modifie la fenêtre existante."},
+                "config_entry_id": {"name": "SolarVault", "description": "Nécessaire uniquement avec plusieurs SolarVault."}
+            }
+        }
+    },
+    "exceptions": {
+        "storm_invalid_id": {"message": "L'ID peut contenir au maximum {max} caractères ASCII."},
+        "storm_end_before_start": {"message": "La fin doit être postérieure au début."},
+        "storm_end_in_past": {"message": "La fin est dans le passé."},
+        "storm_too_many": {"message": "L'appareil accepte au maximum {max} alertes tempête."},
+        "storm_unknown_id": {"message": "Aucune alerte tempête avec l'ID {id}."},
+        "storm_not_supported": {"message": "L'appareil n'a pas répondu à la requête d'alerte tempête."},
+        "storm_only_single_events": {"message": "Les alertes tempête ont un début et une fin avec heure ; les événements sur la journée ou récurrents sont impossibles."},
+        "storm_select_device": {"message": "Choisissez la SolarVault concernée par l'action."}
     }
 }
