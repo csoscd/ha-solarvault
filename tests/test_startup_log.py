@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import time
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -71,6 +72,15 @@ def _unsub_mock() -> MagicMock:
     return MagicMock(return_value=None)
 
 
+async def _cancel_poll_task(coord: JackeryDataCoordinator) -> None:
+    """Stop the poll loop started by async_start so no task outlives the test."""
+    task = coord._data_task
+    if task is not None:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+
+
 async def _run_one_poll_cycle(coord: JackeryDataCoordinator) -> None:
     """Run one full iteration of the _periodic_data_request while loop.
 
@@ -121,6 +131,7 @@ async def test_startup_log_contains_fork_tag(caplog):
             # Patch create_task to prevent _periodic_data_request from actually running
             coord.hass.config_entries.async_get_entry.return_value = None
             await coord.async_start()
+            await _cancel_poll_task(coord)
 
     assert any(
         "Jackery SolarVault (csoscd fork)" in r.message
@@ -153,6 +164,7 @@ async def test_lowercase_sn_emits_warning(caplog):
         ):
             coord.hass.config_entries.async_get_entry.return_value = None
             await coord.async_start()
+            await _cancel_poll_task(coord)
 
     assert any(
         "lowercase" in r.message for r in caplog.records if r.levelno == logging.WARNING
@@ -178,6 +190,7 @@ async def test_uppercase_sn_no_lowercase_warning(caplog):
         ):
             coord.hass.config_entries.async_get_entry.return_value = None
             await coord.async_start()
+            await _cancel_poll_task(coord)
 
     lowercase_warnings = [r for r in caplog.records if "lowercase" in r.message]
     assert lowercase_warnings == [], f"Unexpected lowercase warnings: {[r.message for r in lowercase_warnings]}"

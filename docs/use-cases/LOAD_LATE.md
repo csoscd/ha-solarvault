@@ -45,14 +45,12 @@ The forecast sensor provides `energy_production_today` and hourly breakdown.
 
 | Entity | Description |
 |---|---|
-| `sensor.jackery_{sn}_bms_soc` | Combined SOC across all batteries (%) |
-| `number.jackery_{sn}_soc_charge_limit` | Charge upper limit — **writable**, 50–100 % |
-| `sensor.jackery_{sn}_battery_capacity` | Total usable capacity in kWh (if available) |
+| `sensor.jackery_bms_soc` | Combined SOC across all batteries (%) |
+| `number.jackery_soc_charge_limit` | Charge upper limit — **writable**, 50–100 % |
 
-Replace `{sn}` with your device serial number (lowercase), e.g. `hq2c10000444hp3`.
-
-If `battery_capacity` is not exposed, enter your system's usable kWh as a fixed value
-in the automation (e.g. 3.0 kWh for SolarVault 3 Pro, 5.5 kWh for Pro Max + BP2500).
+The integration has no capacity sensor: enter your system's usable kWh as a fixed value in the automation
+(e.g. 3.0 kWh for SolarVault 3 Pro, 5.5 kWh for Pro Max + BP2500). Entity IDs differ on non-English
+installations, see [entity-reference.md](../entity-reference.md).
 
 ## Automation Logic
 
@@ -81,7 +79,7 @@ compute:
     target_limit = clamp(target_limit, socDischgLimit + 5, 100)
 
 action:
-  set number.jackery_{sn}_soc_charge_limit to target_limit
+  set number.jackery_soc_charge_limit to target_limit
 ```
 
 ### Example
@@ -115,7 +113,7 @@ condition:
     before: sunset
 
 variables:
-  soc: "{{ states('sensor.jackery_YOURDEVICESN_bms_soc') | float(0) }}"
+  soc: "{{ states('sensor.jackery_bms_soc') | float(0) }}"
   battery_kwh: 3.0   # ← adjust to your system
   forecast_remaining: >
     {{ states('sensor.energy_production_today_remaining') | float(0) }}
@@ -132,7 +130,7 @@ action:
         {% endif %}
   - service: number.set_value
     target:
-      entity_id: number.jackery_YOURDEVICESN_soc_charge_limit
+      entity_id: number.jackery_soc_charge_limit
     data:
       value: "{{ target }}"
   - service: notify.persistent_notification
@@ -149,7 +147,7 @@ action:
   action:
     - service: number.set_value
       target:
-        entity_id: number.jackery_YOURDEVICESN_soc_charge_limit
+        entity_id: number.jackery_soc_charge_limit
       data:
         value: 100
 ```

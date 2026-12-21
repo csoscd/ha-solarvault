@@ -78,11 +78,11 @@ Before the integration can receive data, **two things must be in place**:
 With 109+ entities, finding the right sensor can be tricky.
 **[→ docs/entity-reference.md](docs/entity-reference.md)** lists all sensors by category, explains which ones to use for energy dashboards, and explains why SmartMeter sensors are preferred over SolarVault-internal sensors for grid import/export.
 
-Entity IDs follow the pattern:
+Entity IDs follow the pattern (sub-devices additionally carry their type and serial number):
 ```
-{domain}.jackery_{sn_lowercase}_{entity_display_name_slug}
+{domain}.jackery_{entity_display_name_slug}
 ```
-Example: SN `HS2C12600262HH4` → `sensor.jackery_hs2c12600262hh4_solar_power`
+Example: `sensor.jackery_solar_power`, `sensor.jackery_smartmeter_{smartmeter_sn}_l1_import_power`
 
 ---
 

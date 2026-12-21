@@ -34,7 +34,7 @@ entities:
     icon: mdi:solar-power
   grid:
     entity: sensor.jackery_grid_import_power
-    entity_production: sensor.jackery_grid_export_power
+    entity_production: sensor.jackery_ongrid_ac_output_power
     name: Grid
     icon: mdi:transmission-tower
   battery:
@@ -47,3 +47,7 @@ entities:
     name: Home
     icon: mdi:home-lightning-bolt
 ```
+
+> **With a SmartMeter:** use `sensor.jackery_smartmeter_{smartmeter_sn}_grid_import_power` and
+> `..._grid_export_power` for the grid entities. The SolarVault sensors above only measure its own grid port.
+> Entity IDs differ on non-English installations, see [entity-reference.md](entity-reference.md).
