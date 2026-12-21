@@ -29,6 +29,7 @@ from homeassistant.const import (
     UnitOfTime,
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -1914,7 +1915,6 @@ class JackeryDataCoordinator:
 
     async def _update_device_registry(self) -> None:
         """Update HA device registry with model name and firmware version (Ü3)."""
-        from homeassistant.helpers import device_registry as dr
         registry = dr.async_get(self.hass)
         model = DEVICE_TYPE_MODEL_MAP.get(self._device_type or 0, DEFAULT_MODEL)
         identifier = self._device_sn or self.config_entry_id
@@ -1956,7 +1956,6 @@ class JackeryDataCoordinator:
         empty device behind.
         """
         try:
-            from homeassistant.helpers import device_registry as dr
             dev_reg = dr.async_get(self.hass)
             # Identifier must match JackerySubDeviceSensor._attr_device_info
             device = dev_reg.async_get_device(identifiers={(DOMAIN, f"sub_{sn}")})
@@ -2762,6 +2761,21 @@ class JackeryDataCoordinator:
                 entity.mark_http_unavailable()
 
 
+def via_device_info(hass: HomeAssistant | None, config_entry_id: str, main_device_id: str) -> Any:
+    """Return the device_info entry which links a sub-device to the main device.
+
+    HA 2026.8 replaced ``via_device`` with ``via_device_id``; newer versions raise for
+    the old parameter (issue #36). Older versions reject the new key, so pick the one
+    the running HA understands.
+    """
+    if hass is not None:
+        lookup = getattr(dr.async_get(hass), "async_get_device_by_identifier", None)
+        if lookup is not None:
+            parent = lookup((DOMAIN, main_device_id), config_entry_id)
+            return {"via_device_id": parent.id} if parent else {}
+    return {"via_device": (DOMAIN, main_device_id)}
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     config_entry: ConfigEntry,
@@ -2784,6 +2798,15 @@ async def async_setup_entry(
     coordinator.add_entities_callback = add_entities_callback
 
     hass.data[DOMAIN][config_entry.entry_id]["coordinator"] = coordinator
+
+    # Sub-devices reference the main device by its registry ID, so it has to exist
+    # before the first sub-device entity is created.
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=config_entry.entry_id,
+        identifiers={(DOMAIN, device_sn or config_entry.entry_id)},
+        manufacturer="Jackery",
+        name="Jackery",
+    )
 
     entities = []
     for sensor_id, sensor_config in SENSORS.items():
@@ -2994,7 +3017,7 @@ class JackerySubDeviceSensor(SensorEntity):
         main_device_id = coordinator._device_sn or config_entry_id
         self._attr_device_info = {
             "identifiers": {(DOMAIN, f"sub_{plug_sn}")},
-            "via_device": (DOMAIN, main_device_id),
+            **via_device_info(coordinator.hass, config_entry_id, main_device_id),
             "name": f"Jackery {device_name} {plug_sn}",
             "manufacturer": "Jackery",
             "model": f"Sub-device Type {dev_type}",
@@ -3259,7 +3282,7 @@ class JackerySmartMeterHttpSensor(SensorEntity):
         main_device_id = coordinator._device_sn or config_entry_id
         self._attr_device_info = {
             "identifiers": {(DOMAIN, f"sub_{sm_sn}")},
-            "via_device": (DOMAIN, main_device_id),
+            **via_device_info(coordinator.hass, config_entry_id, main_device_id),
             "name": f"Jackery SmartMeter {sm_sn}",
             "manufacturer": "Jackery",
             "model": "SmartMeter HTO907A",
@@ -3326,7 +3349,7 @@ class JackerySmartMeter1PHttpSensor(SensorEntity):
         main_device_id = coordinator._device_sn or config_entry_id
         self._attr_device_info = {
             "identifiers": {(DOMAIN, f"sub_{sm_sn}")},
-            "via_device": (DOMAIN, main_device_id),
+            **via_device_info(coordinator.hass, config_entry_id, main_device_id),
             "name": f"Jackery SmartMeter {sm_sn}",
             "manufacturer": "Jackery",
             "model": "SmartMeter HTO906A",

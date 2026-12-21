@@ -8,8 +8,8 @@ entities:
     entity: sensor.jackery_solar_power
   battery:
     entity:
-      consumption: sensor.jackery_calc_battery_charge_power
-      production: sensor.jackery_calc_battery_discharge_power
+      consumption: sensor.jackery_total_battery_charge_power
+      production: sensor.jackery_total_battery_discharge_power
     state_of_charge: sensor.jackery_battery_soc
     display_state: two_way
     color_circle: true

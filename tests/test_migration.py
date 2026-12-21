@@ -261,17 +261,21 @@ async def test_device_has_sn_identifier_after_setup(hass):
     entry = await _create_entry(hass)
     dev_reg = dr.async_get(hass)
 
-    new_device = dev_reg.async_get_device(identifiers={(DOMAIN, _DEVICE_SN)})
-    assert new_device is not None, "Device must have SN-based identifier after setup"
+    def _identifiers() -> set[tuple[str, str]]:
+        # async_get_device is deprecated and raises when called from a test on HA 2026.12
+        return {
+            identifier
+            for device in dr.async_entries_for_config_entry(dev_reg, entry.entry_id)
+            for identifier in device.identifiers
+        }
 
-    old_device = dev_reg.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
-    assert old_device is None, "Old entry_id-based identifier must not exist"
+    assert (DOMAIN, _DEVICE_SN) in _identifiers(), "Device must have SN-based identifier after setup"
+    assert (DOMAIN, entry.entry_id) not in _identifiers(), "Old entry_id-based identifier must not exist"
 
     # Running migration on an already-migrated setup must be a no-op (idempotent)
     await _migrate_unique_ids(hass, entry)
 
-    assert dev_reg.async_get_device(identifiers={(DOMAIN, _DEVICE_SN)}) is not None, \
-        "SN-based device must still exist after migration no-op"
+    assert (DOMAIN, _DEVICE_SN) in _identifiers(), "SN-based device must still exist after migration no-op"
 
 
 # ---------------------------------------------------------------------------

@@ -102,7 +102,7 @@ Sent approximately every **11 seconds** on the `/status` topic. Contains all rea
 |-------|------|-------------|
 | `inOngridPw` | W | Power drawn from the grid |
 | `outOngridPw` | W | Power output to the **house AC bus** via the OnGrid port (NOT net public-grid export) |
-| `maxOutPw` | W | Configured max output to house AC bus (800 W / 1200 W / 2500 W); writable via cmd=5 |
+| `maxOutPw` | W | Configured max output to house AC bus (app presets 800 / 1200 / 2500 W; 10 W steps accepted); writable via cmd=5 |
 | `maxFeedGrid` | W | Configured max export to the **public grid** (e.g. 800 W legal limit); distinct from `maxOutPw` |
 | `maxInvStdPw` | W | Max inverter standby power |
 | `maxGridStdPw` | W | Max grid standby power |
@@ -299,7 +299,7 @@ The integration exposes `funcEnable` as the `func_enable` sensor and decodes all
 entity attributes (`func_enable_flags`). Access via HA template:
 
 ```yaml
-{{ state_attr('sensor.jackery_YOURDEVICE_func_enable', 'func_enable_flags').fault_shutdown }}
+{{ state_attr('sensor.jackery_function_enable_flags', 'func_enable_flags').fault_shutdown }}
 ```
 
 ---
@@ -312,10 +312,12 @@ entity attributes (`func_enable_flags`). Access via HA template:
 |-----------|-----------|--------|
 | 3 | 1 | Shelly 1P |
 | 3 | 2 | Shelly 3P |
+| 3 | 4 | Jackery SmartMeter 1P / HTO906A |
 | 3 | 5 | Jackery SmartMeter 3P / HTO907A |
 | 3 | 6 | Jackery US |
 
-Only `subType=5` (HTO907A) is confirmed by live observation. Others are from upstream documentation.
+`subType=5` (HTO907A) is confirmed by live observation, `subType=4` (HTO906A) by a community capture
+(issue #34). Others are from upstream documentation.
 
 ### 7.2 SmartMeter 3P / HTO907A (`devType=3`, `subType=5`)
 
@@ -340,6 +342,11 @@ separate import/export values.
 
 > **PascalCase aliases:** Some firmware versions send `TphasePw` / `AphasePw` etc. (PascalCase)
 > instead of the camelCase variants above. Both are semantically equivalent.
+
+### 7.2a SmartMeter 1P / HTO906A (`devType=3`, `subType=4`)
+
+Type-101 carries metadata only (`commState`, `commMode`, `wip`); no power fields were observed, even in the
+community capture with `commMode=2`. Measurements are available over its local HTTP API (§10.1).
 
 ### 7.3 Smart Plug (`devType=6`)
 
@@ -493,6 +500,13 @@ The SolarVault **polls** the SmartMeter over HTTP (Pull model — confirmed via 
 | `ts` | Unix | Timestamp |
 
 Port 80, no authentication, HTTP only.
+
+---
+
+### 10.1 SmartMeter 1P HTO906A
+
+`/device_info` reports `name` `"JA-IOT1PA"`, `type` 4002. `GET /api/measurement` returns the single-phase fields
+`volt`, `curr`, `power` (negative = export), `rep`, `ap`, `fact` (×0.001), `freq`, `engy`, `engyo`.
 
 ---
 

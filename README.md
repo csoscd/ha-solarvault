@@ -78,11 +78,11 @@ Before the integration can receive data, **two things must be in place**:
 With 109+ entities, finding the right sensor can be tricky.
 **[→ docs/entity-reference.md](docs/entity-reference.md)** lists all sensors by category, explains which ones to use for energy dashboards, and explains why SmartMeter sensors are preferred over SolarVault-internal sensors for grid import/export.
 
-Entity IDs follow the pattern:
+Entity IDs follow the pattern (sub-devices additionally carry their type and serial number):
 ```
-{domain}.jackery_{sn_lowercase}_{entity_display_name_slug}
+{domain}.jackery_{entity_display_name_slug}
 ```
-Example: SN `HS2C12600262HH4` → `sensor.jackery_hs2c12600262hh4_solar_power`
+Example: `sensor.jackery_solar_power`, `sensor.jackery_smartmeter_{smartmeter_sn}_l1_import_power`
 
 ---
 
@@ -99,6 +99,12 @@ Example: SN `HS2C12600262HH4` → `sensor.jackery_hs2c12600262hh4_solar_power`
 ---
 
 ### Troubleshooting
+
+#### Sub-device sensors unavailable after a Home Assistant update (`via_device` error)
+
+If the log shows `RuntimeError: ... calls device_registry.async_get_or_create with a deprecated 'via_device' parameter`
+and SmartMeter or plug entities stay unavailable, update to **v2.6.1** or newer and restart Home Assistant
+(see [issue #36](https://github.com/csoscd/ha-solarvault/issues/36)).
 
 #### SmartMeter 3P: no measurement data (all sensors show 0 W / unavailable)
 
@@ -220,7 +226,7 @@ uv sync --group test
 uv run pytest tests/ -v
 ```
 
-Tests cover energy-flow calculation logic, MQTT message routing (regression tests for the CT-cache bug), sensor value transforms, and config flow integration tests (using the real HA test framework). Coverage is reported after every run; the minimum threshold is 30 %.
+Tests cover energy-flow calculation logic, MQTT message routing (regression tests for the CT-cache bug), sensor value transforms, and config flow integration tests (using the real HA test framework). Coverage is reported after every run; the minimum threshold is 50 %.
 
 #### Linting & type checking
 
@@ -242,6 +248,21 @@ Every push and pull request runs three GitHub Actions jobs automatically:
 | **Validate** | HACS validation, Hassfest validation |
 
 [Dependabot](https://docs.github.com/en/code-security/dependabot) is configured to keep GitHub Actions versions up to date (weekly, Mondays).
+
+---
+
+### What's new in v2.6.1
+
+- **Sub-devices unavailable on Home Assistant 2026.12 fixed (issue #36):** Home Assistant 2026.8 replaced the
+  `via_device` parameter with `via_device_id`. Newer releases raise a `RuntimeError` for the old parameter in
+  some code paths, so SmartMeter, plug and CT entities were created but stayed unavailable.
+
+  The integration now uses `via_device_id` where Home Assistant supports it and keeps `via_device` on older
+  releases, so the minimum version stays `2025.8.0`. The link between sub-devices and the SolarVault is preserved.
+
+**Who is affected:** Users with a SmartMeter, smart plug or other CT sub-device on Home Assistant 2026.8 or newer.
+
+**Upgrade notes:** Restart Home Assistant after updating. Entity IDs and history are unchanged.
 
 ---
 

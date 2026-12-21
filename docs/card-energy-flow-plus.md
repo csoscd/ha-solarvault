@@ -19,7 +19,7 @@ entities:
   grid:
     entity:
       consumption: sensor.jackery_grid_import_power
-      production: sensor.jackery_grid_export_power
+      production: sensor.jackery_ongrid_ac_output_power
     name: Grid
     icon: mdi:transmission-tower
   battery:
@@ -46,7 +46,7 @@ energy_date_selection: false
 
 ## Battery Sensor Notes
 
-`sensor.jackery_battery_charge_power` ("Main Unit Charge Power") reports the charge power of the
+`sensor.jackery_main_unit_charge_power` ("Main Unit Charge Power") reports the charge power of the
 SolarVault main unit **only** — expansion batteries like the BP2500 are not included.
 
 `sensor.jackery_total_battery_charge_power` derives the full-stack battery power via energy balance
@@ -58,3 +58,7 @@ and should be preferred over `sensor.jackery_battery_soc` in multi-unit setups.
 
 > **Note:** If this card shows Wh instead of W in your setup, use
 > [power-flow-card-plus](card-power-flow-plus.md) instead.
+
+> **With a SmartMeter:** use `sensor.jackery_smartmeter_{smartmeter_sn}_grid_import_power` and
+> `..._grid_export_power` for the grid entities. The SolarVault sensors above only measure its own grid port.
+> Entity IDs differ on non-English installations, see [entity-reference.md](entity-reference.md).
