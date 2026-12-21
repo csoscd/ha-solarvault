@@ -66,6 +66,7 @@ and this is sent only occasionally (not on every rejected command).
 | 101 | device → HA | event | Sub-device full list (CTs, plugs) | ~11 s |
 | 102 | device → HA | event | Sub-device incremental update | not observed on SV3 Pro Max |
 | 103 | HA → device | action | Sub-device switch control | on demand |
+| 104 | both | action/event | Schedules of the custom mode: list, save, delete (§8.7) | list ~30 s |
 | 105 | HA → device | action | Full system state poll | ~30 s |
 | 106 | device → HA | status | Full system state response | on demand (reply to type-105) |
 | 107 | device → HA | status | Incremental SOC/workMode update | not observed on SV3 Pro Max |
@@ -304,7 +305,7 @@ The `funcEnable` field in type-106 responses is a 32-bit bitmask. Bits 0–11 ar
 The integration exposes `funcEnable` as the `func_enable` sensor and decodes all 12 known bits as
 entity attributes (`func_enable_flags`). Access via HA template:
 
-```yaml
+```jinja
 {{ state_attr('sensor.jackery_function_enable_flags', 'func_enable_flags').fault_shutdown }}
 ```
 
@@ -423,6 +424,7 @@ Device acknowledges successful writes with a `cmd=107` response.
 | `defaultPw` | W | Default output power for Custom mode |
 | `isFollowMeterPw` | 0/1 | Follow-meter sub-mode within workModel=4 |
 | `offGridDown` | 0/1 | Off-grid fallback enable |
+| `wps` | 0/1 | Storm warning setting (§8.6) |
 
 ### 8.2 Sub-device Switch (type 103)
 

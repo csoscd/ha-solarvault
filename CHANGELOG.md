@@ -6,7 +6,9 @@ name, choose **Install another version**, then restart Home Assistant.
 
 ---
 
-## 2.9.0 – 2026-12-21 (pre-release)
+## 2.9.0 – 2026-12-21
+
+Includes everything of the 2.8.0 pre-release (cell temperature and voltage).
 
 **New**
 - **Schedules:** add, change and delete the charge and discharge times of the custom mode in Home Assistant, with
@@ -17,7 +19,6 @@ name, choose **Install another version**, then restart Home Assistant.
 - **Storm warning:** set, change and delete charging windows from Home Assistant, e.g. for cheap tariff hours or
   before severe weather. Comes as a switch, a calendar, a "running" sensor and two actions.
   [How to use it](README.md#storm-warning)
-
 - New installations get rarely needed entities disabled. Entities you already have are not changed.
   [How to enable one](README.md#disabled-entities)
 

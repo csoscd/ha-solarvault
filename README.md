@@ -20,7 +20,7 @@
 
 ### What's new
 
-#### 2.9.0 (pre-release) – Schedules and storm warning
+#### 2.9.0 – Schedules and storm warning
 
 - **Plan charging and discharging** with your own power, repeated daily or weekly, in the calendar "Schedule".
   [How to use schedules](#schedules) · [Automations](#automations-with-schedules)
@@ -28,6 +28,8 @@
 - **Charge from the grid when you want to:** set a time window in the calendar "Storm Warning", e.g. for cheap tariff
   hours or before severe weather. [How to set a window](#storm-warning)
 - **Automations:** new actions to set and delete windows and schedules.
+- **More values:** cell temperatures and voltages, scheduled charge power, Ethernet MAC.
+- **Tidier for new installations:** rarely needed entities are [disabled](#disabled-entities).
 - ⚠️ **You need to act:** the former sensor "Storm Warning" is now a switch. Check your dashboards and automations.
 
 All versions: [Changelog](CHANGELOG.md)
@@ -373,9 +375,9 @@ The SmartMeter HTO907A can switch on its own from local MQTT mode ("LAN") to Jac
 
 **How to identify it:**
 
-1. **HA sensor** `sensor.jackery_<name>_communication_mode` shows `2` instead of `1`
-   - `1` = LAN (local MQTT path, measurement data flows normally)
-   - `2` = Cloud (measurements are relayed via Jackery cloud, not available in HA)
+1. **HA sensor** `sensor.jackery_smartmeter_{smartmeter_sn}_communication_mode` shows *Cloud (Relay)* instead of *LAN*
+   - *LAN* (`commMode` 1): local MQTT path, measurement data flows normally
+   - *Cloud (Relay)* (`commMode` 2): measurements are relayed via Jackery cloud, not available in HA
 
 2. **Jackery app:** The SmartMeter displays "Cloud" instead of "LAN" at the top.
 
@@ -383,7 +385,7 @@ The SmartMeter HTO907A can switch on its own from local MQTT mode ("LAN") to Jac
 
 **Fix: restart the SolarVault**
 
-Restarting the SolarVault (via the Jackery app or directly on the device) causes the SmartMeter to re-register with the SolarVault and automatically choose the LAN path. After the restart, `communication_mode` should return to `1` and measurement data should resume.
+Restarting the SolarVault (via the Jackery app or directly on the device) causes the SmartMeter to re-register with the SolarVault and automatically choose the LAN path. After the restart, `communication_mode` should return to *LAN* and measurement data should resume.
 
 > **Note:** There is no MQTT command to set commMode directly — the mode is decided by the SmartMeter itself and cannot be overridden via MQTT.
 
@@ -420,6 +422,12 @@ Charge Energy and Discharge Energy (type-23).
 | OnGrid Status | `ongridStat` | Grid-tie status: disconnected / connected |
 | CT Status | `ctStat` | CT meter connection status: disconnected / connected |
 | Grid Meter Link | `gridSate` | Grid meter link health: not_linked / linked |
+| Ethernet MAC | `emac` | MAC address of the Ethernet port |
+| Scheduled Charge Power | `chargePlanPw` | Charge power of the schedule which applies now, else 0 |
+| Max/Min Cell Temperature | `maxCellTemp`, `minCellTemp` | Highest and lowest cell temperature of the battery stack |
+| Max/Min Cell Voltage | `maxCellVolt`, `minCellVolt` | Highest and lowest cell voltage of the battery stack |
+| Storm Warning Running | type 43, `wps` | On while a storm warning window charges |
+| Schedules Active | `workModel` | On in the Custom mode, where schedules run |
 | Max Feed Grid Power | `maxFeedGrid` | Maximum grid feed-in power reported by the device (from type-106 status) — also writable, see control entities |
 
 #### New control entities (SolarVault 3 Pro Max)
@@ -438,6 +446,10 @@ Charge Energy and Discharge Energy (type-23).
 | Switch | EPS Switch | `swEps` | on / off | Enable/disable EPS (off-grid) output |
 | Switch | Off-Grid Fallback | `offGridDown` | on / off | Automatically activate EPS output when grid power is lost. Only effective when EPS Switch is off; if EPS is permanently enabled, this setting has no effect. |
 | Switch | Follow Meter Power (Zähler folgen) | `isFollowMeterPw` | on / off | Sub-mode within Benutzerdefiniert (workModel=4): device tracks the SmartMeter to achieve net-zero grid exchange. **Only available when Work Mode = Benutzerdefiniert.** |
+| Switch | Storm Warning | `wps` | on / off | Storm warning windows charge only while on. See [Storm warning](#storm-warning). |
+| Calendar | Storm Warning | types 40–43 | – | One event per charging window |
+| Calendar | Schedule | type 104 | – | Charge and discharge times of the Custom mode. See [Schedules](#schedules). |
+| Number + Switch | Schedule {times} | type 104 | −2500…2500 W / on/off | One pair per schedule |
 | Button | Reboot | – | – | Sends a restart command to the SolarVault (type=1, cmd=5, reboot=1). Useful to restore SmartMeter LAN mode without touching the device or app. |
 
 #### SmartMeter 3P / devType=3 CT devices (HTO907A, Shelly Pro 3EM, and others)

@@ -76,7 +76,7 @@ compute:
     # = 100% minus the share of remaining forecast that fits in the battery
     headroom_pct = min(energy_remaining / battery_kwh * 100, 100)
     target_limit = round(100 - headroom_pct + soc_now)
-    target_limit = clamp(target_limit, socDischgLimit + 5, 100)
+    target_limit = clamp(target_limit, 50, 100)          # the slider starts at 50 %
 
 action:
   set number.jackery_soc_charge_limit to target_limit
@@ -84,72 +84,66 @@ action:
 
 ### Example
 
-- Battery: 3.0 kWh usable, currently at 30 % SOC (0.9 kWh stored, 2.1 kWh free)
+- Battery: 3.0 kWh usable, currently at 55 % SOC (1.65 kWh stored, 1.35 kWh free)
 - Forecast remaining: 4.5 kWh
-- `headroom_pct = min(4.5 / 3.0 * 100, 100) = 100` → `target_limit = 100 - 100 + 30 = 30`
-- Result: charge limit set to **30 %** — battery stays where it is, starts absorbing
+- `headroom_pct = min(4.5 / 3.0 * 100, 100) = 100` → `target_limit = 100 - 100 + 55 = 55`
+- Result: charge limit set to **55 %** — the battery stays about where it is and starts absorbing
   only once the formula raises the ceiling as the afternoon progresses.
 
 Two hours later:
-- SOC now 35 %, forecast remaining: 2.8 kWh
-- `headroom_pct = min(2.8 / 3.0 * 100, 100) = 93` → `target_limit = 100 - 93 + 35 = 42`
-- Limit raised to **42 %** — battery allowed to charge a bit more.
+- SOC now 60 %, forecast remaining: 2.8 kWh
+- `headroom_pct = min(2.8 / 3.0 * 100, 100) = 93` → `target_limit = 100 - 93 + 60 = 67`
+- Limit raised to **67 %** — the battery is allowed to charge a bit more.
+
+The limit cannot go below **50 %**. Up to that level the battery charges as usual.
 
 ## Home Assistant Automation (YAML sketch)
+
+Two separate automations; paste each one into its own automation (YAML mode).
 
 ```yaml
 alias: "SolarVault – Late-loading charge limit"
 description: "Adjusts socChgLimit hourly to delay full charge until end of solar day."
-
-trigger:
-  - platform: sun
+triggers:
+  - trigger: sun
     event: sunrise
-  - platform: time_pattern
+  - trigger: time_pattern
     hours: "/1"
-
-condition:
+conditions:
   - condition: sun
     after: sunrise
     before: sunset
-
-variables:
-  soc: "{{ states('sensor.jackery_bms_soc') | float(0) }}"
-  battery_kwh: 3.0   # ← adjust to your system
-  forecast_remaining: >
-    {{ states('sensor.energy_production_today_remaining') | float(0) }}
-  free_kwh: "{{ battery_kwh * (1 - soc / 100) }}"
-
-action:
+actions:
+  - variables:
+      soc: "{{ states('sensor.jackery_bms_soc') | float(0) }}"
+      battery_kwh: 3.0   # adjust to your system
+      forecast_remaining: "{{ states('sensor.energy_production_today_remaining') | float(0) }}"
   - variables:
       target: >
-        {% if forecast_remaining <= free_kwh %}
+        {% if forecast_remaining <= battery_kwh * (1 - soc / 100) %}
           100
         {% else %}
           {% set headroom = [forecast_remaining / battery_kwh * 100, 100] | min %}
-          {{ ([100 - headroom + soc, 25] | max) | round(0) | int }}
+          {{ [[100 - headroom + soc, 50] | max, 100] | min | round(0) | int }}
         {% endif %}
-  - service: number.set_value
+  - action: number.set_value
     target:
       entity_id: number.jackery_soc_charge_limit
     data:
       value: "{{ target }}"
-  - service: notify.persistent_notification
-    data:
-      message: >
-        Late-loading: SOC {{ soc }}%, forecast {{ forecast_remaining }} kWh,
-        limit set to {{ target }}%
+```
 
-# Reset at sunset
-- alias: "SolarVault – Reset charge limit at sunset"
-  trigger:
-    - platform: sun
-      event: sunset
-  action:
-    - service: number.set_value
-      target:
-        entity_id: number.jackery_soc_charge_limit
-      data:
-        value: 100
+```yaml
+alias: "SolarVault – Reset charge limit at sunset"
+triggers:
+  - trigger: sun
+    event: sunset
+actions:
+  - action: number.set_value
+    target:
+      entity_id: number.jackery_soc_charge_limit
+    data:
+      value: 100
 ```
 
 ## Known Limitations

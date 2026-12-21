@@ -170,10 +170,12 @@ or under **Settings → Devices & Services → Jackery → your device → entit
 | CT Export Energy | `sensor.jackery_ct_export_energy` | `outCtEgy` | Firmware post-2026-07 |
 | WiFi Signal | `sensor.jackery_wifi_signal` | `wsig` | dBm |
 | WiFi SSID | `sensor.jackery_wifi_ssid` | `wname` | |
+| WLAN IP | `sensor.jackery_wlan_ip` | `wip` | |
 | Ethernet Connected | `sensor.jackery_ethernet_connected` | `ethPort` | |
 | Ethernet IP | `sensor.jackery_ethernet_ip` | `eip` | |
 | Ethernet MAC | `sensor.jackery_ethernet_mac` | `emac` | |
 | Device Capability | `sensor.jackery_device_capability` | `ability` | Bitmask |
+| Function Enable Flags | `sensor.jackery_function_enable_flags` | `funcEnable` | Bitmask |
 | SOC Charge Limit | `sensor.jackery_soc_charge_limit` | `socChgLimit` | Also writable |
 | SOC Discharge Limit | `sensor.jackery_soc_discharge_limit` | `socDischgLimit` | Also writable |
 | Energy Plan Power | `sensor.jackery_energy_plan_power` | `energyPlanPw` | |

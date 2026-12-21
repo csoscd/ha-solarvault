@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Check the [README](https://github.com/csoscd/ha-solarvault/blob/main/README.md) first — many control entities and sensors are already implemented.
-        Note that features requiring **cloud access or schedules** cannot be implemented via local MQTT.
+        Note that features which only work through the **Jackery cloud** cannot be implemented via local MQTT.
 
   - type: textarea
     id: description
