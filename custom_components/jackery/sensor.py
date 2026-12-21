@@ -34,7 +34,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from . import DOMAIN
+from . import DOMAIN, find_device
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -1015,7 +1015,7 @@ SUBDEVICE_SENSORS: dict[str, dict[str, dict[str, Any]]] = {
         },
     },
     # Expansion battery (e.g. BP2500, devType=1, subType=0)
-    # Only cumulative energy is exposed via MQTT (type-23 messages). No real-time power.
+    # Cumulative energy from type-23 messages; SOC and power see "battery_pack" below.
     "expansion_battery": {
         "charge_energy": {
             "key": "inEgy",
@@ -1034,6 +1034,34 @@ SUBDEVICE_SENSORS: dict[str, dict[str, dict[str, Any]]] = {
             "state_class": SensorStateClass.TOTAL_INCREASING,
             "icon": "mdi:battery-arrow-down",
             "scale": 0.01,
+        },
+    },
+    # Live values of an expansion battery, answer to the type-100 poll with devType=1.
+    # Created only once a device actually answers.
+    "battery_pack": {
+        "soc": {
+            "key": "batSoc",
+            "name": "SOC",
+            "unit": PERCENTAGE,
+            "device_class": SensorDeviceClass.BATTERY,
+            "state_class": SensorStateClass.MEASUREMENT,
+            "icon": "mdi:battery",
+        },
+        "charge_power": {
+            "key": "inPw",
+            "name": "Charge Power",
+            "unit": UnitOfPower.WATT,
+            "device_class": SensorDeviceClass.POWER,
+            "state_class": SensorStateClass.MEASUREMENT,
+            "icon": "mdi:battery-arrow-up",
+        },
+        "discharge_power": {
+            "key": "outPw",
+            "name": "Discharge Power",
+            "unit": UnitOfPower.WATT,
+            "device_class": SensorDeviceClass.POWER,
+            "state_class": SensorStateClass.MEASUREMENT,
+            "icon": "mdi:battery-arrow-down",
         },
     },
 }
@@ -1366,6 +1394,9 @@ class JackeryDataCoordinator:
         self._subdevice_missing_since: dict[str, float] = {}
         self._subdevice_last_seen: dict[str, float] = {}
         self._expansion_battery_sns: set[str] = set()
+        # Expansion batteries with live values (type-101 "batteryPacks")
+        self._battery_pack_sns: set[str] = set()
+        self._battery_pack_last_seen: dict[str, float] = {}
         self._poll_105_counter: int = 2  # starts at threshold-1 so type-105 fires on first cycle
         self.add_entities_callback: Any = None
         self.add_switch_entities_callback: Any = None
@@ -1652,7 +1683,7 @@ class JackeryDataCoordinator:
                 # Sanitize child-array fields: drop non-dict list members and reject
                 # scalar/dict values that would corrupt the next list merge.
                 body = dict(body)
-                for _arr_key in ("plugs", "plug", "socket", "sockets", "cts", "ct", "collectors"):
+                for _arr_key in ("plugs", "plug", "socket", "sockets", "cts", "ct", "collectors", "batteryPacks"):
                     arr = body.get(_arr_key)
                     if isinstance(arr, list):
                         body[_arr_key] = [
@@ -1763,6 +1794,7 @@ class JackeryDataCoordinator:
 
             # Check for new plugs
             self._check_for_new_plugs(self._data_cache)
+            self._check_for_new_battery_packs()
 
             self._distribute_data(self._data_cache)
 
@@ -1847,7 +1879,59 @@ class JackeryDataCoordinator:
             )
             updated = True
 
+        # Expansion batteries (devType=1): live SOC and power. Kept apart from the type-23
+        # energy cache because availability differs (seconds vs. ~10 min cadence).
+        raw_packs = body.get("batteryPacks")
+        if isinstance(raw_packs, list):
+            packs = self._data_cache.setdefault("battery_packs", {})
+            for item in raw_packs:
+                if not isinstance(item, dict):
+                    continue
+                sn = _subdevice_sn(item)
+                if not sn or sn == self._device_sn:
+                    continue
+                # The device omits inPw/outPw while a pack is idle: missing means 0 W,
+                # otherwise the last power value would stick.
+                packs.setdefault(sn, {}).update(
+                    {"inPw": 0, "outPw": 0, **{k: v for k, v in item.items() if v is not None}}
+                )
+                self._battery_pack_last_seen[sn] = now_ts
+                updated = True
+
         return updated
+
+    def battery_pack_online(self, sn: str) -> bool:
+        """Return True while the pack answers the poll and reports itself connected."""
+        pack = (self._data_cache.get("battery_packs") or {}).get(sn) or {}
+        last_seen = self._battery_pack_last_seen.get(sn, 0.0)
+        return pack.get("commState") != 0 and (time.time() - last_seen) <= OFFLINE_TIMEOUT
+
+    def _check_for_new_battery_packs(self) -> None:
+        """Create the live sensors for expansion batteries which answered a poll."""
+        packs = self._data_cache.get("battery_packs")
+        if not packs or not hasattr(self, "config_entry_id") or not self.add_entities_callback:
+            return
+        new_entities: list[JackerySubDeviceSensor] = []
+        for sn, pack in packs.items():
+            if sn in self._battery_pack_sns:
+                continue
+            self._battery_pack_sns.add(sn)
+            _LOGGER.info("Discovered live data of expansion battery: %s", sn)
+            for sensor_key, sensor_cfg in SUBDEVICE_SENSORS["battery_pack"].items():
+                entity = JackerySubDeviceSensor(
+                    plug_sn=sn,
+                    dev_type=1,
+                    sensor_key=sensor_key,
+                    sensor_config=sensor_cfg,
+                    coordinator=self,
+                    config_entry_id=self.config_entry_id,
+                    data_key="battery_packs",
+                    sensor_group="expansion_battery",
+                )
+                entity.set_battery_pack_state(pack)
+                new_entities.append(entity)
+        if new_entities:
+            self.add_entities_callback(new_entities)
 
     def _merge_subdevice_point_update(self, body: dict) -> bool:
         """Merge a single sub-device point update (type-102) into the cache.
@@ -1918,7 +2002,7 @@ class JackeryDataCoordinator:
         registry = dr.async_get(self.hass)
         model = DEVICE_TYPE_MODEL_MAP.get(self._device_type or 0, DEFAULT_MODEL)
         identifier = self._device_sn or self.config_entry_id
-        device = registry.async_get_device(identifiers={(DOMAIN, identifier)})
+        device = find_device(registry, (DOMAIN, identifier), self.config_entry_id)
         if device:
             registry.async_update_device(device.id, model=model, sw_version=self._soft_ver)
             _LOGGER.debug("Device registry updated: model=%s sw_version=%s", model, self._soft_ver)
@@ -1958,7 +2042,7 @@ class JackeryDataCoordinator:
         try:
             dev_reg = dr.async_get(self.hass)
             # Identifier must match JackerySubDeviceSensor._attr_device_info
-            device = dev_reg.async_get_device(identifiers={(DOMAIN, f"sub_{sn}")})
+            device = find_device(dev_reg, (DOMAIN, f"sub_{sn}"), self.config_entry_id)
             if device is not None:
                 dev_reg.async_remove_device(device.id)
                 _LOGGER.info("Sub-device %s unbound — removed from HA device registry.", sn)
@@ -1968,6 +2052,9 @@ class JackeryDataCoordinator:
         # Drop all in-memory references so the device can be re-discovered cleanly
         self._known_plugs.discard(sn)
         self._expansion_battery_sns.discard(sn)
+        self._battery_pack_sns.discard(sn)
+        self._battery_pack_last_seen.pop(sn, None)
+        (self._data_cache.get("battery_packs") or {}).pop(sn, None)
         self._subdevice_missing_since.pop(sn, None)
         self._subdevice_last_seen.pop(sn, None)
         for sensor_id in self._entity_keys_for_subdevice(sn):
@@ -2007,6 +2094,9 @@ class JackeryDataCoordinator:
                 is_available = last_seen > 0 and (now - last_seen) <= OFFLINE_TIMEOUT
             for sensor_id in self._entity_keys_for_subdevice(sn):
                 entity = self._sensors.get(sensor_id)
+                # Live battery sensors manage their own availability (battery_pack_online)
+                if getattr(entity, "_data_key", None) == "battery_packs":
+                    continue
                 if entity is None or entity.available == is_available:
                     continue
                 entity._attr_available = is_available
@@ -2084,6 +2174,7 @@ class JackeryDataCoordinator:
                             config_entry_id=self.config_entry_id,
                             data_key=data_key,
                             sensor_group=sensor_group,
+                            sub_type=sub_type,
                         )
                         new_entities.append(entity)
 
@@ -2535,9 +2626,9 @@ class JackeryDataCoordinator:
             except Exception as e:
                 _LOGGER.warning("Error polling full system state (type-105): %s", e)
 
-        # 3. Poll sub-devices (type-100): CTs (2), SmartMeter 3P (3), Plugs (6)
+        # 3. Poll sub-devices (type-100): battery packs (1), CTs (2), SmartMeter 3P (3), Plugs (6)
         # Each category is isolated so a publish failure for one does not suppress the others.
-        for dev_type in [2, 3, 6]:
+        for dev_type in [1, 2, 3, 6]:
             payload_100 = {
                 "type": 100, "eventId": 0,
                 "messageId": random.randint(1000, 9999),
@@ -2761,6 +2852,17 @@ class JackeryDataCoordinator:
                 entity.mark_http_unavailable()
 
 
+# Sub-devices with a known product name, by (devType, subType)
+SUBDEVICE_MODELS = {(3, 4): "SmartMeter HTO906A", (3, 5): "SmartMeter HTO907A"}
+
+
+def sub_device_model(dev_type: int | None, sub_type: int | None) -> str:
+    """Return the model name, identical for the MQTT and HTTP entities of one device."""
+    if isinstance(dev_type, int) and isinstance(sub_type, int) and (dev_type, sub_type) in SUBDEVICE_MODELS:
+        return SUBDEVICE_MODELS[(dev_type, sub_type)]
+    return f"Sub-device Type {dev_type}"
+
+
 def via_device_info(hass: HomeAssistant | None, config_entry_id: str, main_device_id: str) -> Any:
     """Return the device_info entry which links a sub-device to the main device.
 
@@ -2961,6 +3063,9 @@ class JackerySensor(SensorEntity):
 class JackerySubDeviceSensor(SensorEntity):
     """Jackery Smart Plug / CT Sub-device Sensor."""
 
+    # Numbers, ENUM keys and strings; without HA installed (lint job) mypy would infer float
+    _attr_native_value: Any = None
+
     def __init__(
         self,
         plug_sn: str,
@@ -2973,6 +3078,7 @@ class JackerySubDeviceSensor(SensorEntity):
         use_cts: bool = False,       # legacy — prefer data_key
         use_expansion: bool = False,
         sensor_group: str = "",
+        sub_type: int | None = None,
     ) -> None:
         """Initialize."""
         self._plug_sn = plug_sn
@@ -2990,7 +3096,7 @@ class JackerySubDeviceSensor(SensorEntity):
         else:
             self._data_key = "plugs"
 
-        if self._use_expansion:
+        if self._use_expansion or self._data_key == "battery_packs":
             device_name = "Battery"
         elif self._data_key == "collectors":
             device_name = "Collector"
@@ -3020,7 +3126,7 @@ class JackerySubDeviceSensor(SensorEntity):
             **via_device_info(coordinator.hass, config_entry_id, main_device_id),
             "name": f"Jackery {device_name} {plug_sn}",
             "manufacturer": "Jackery",
-            "model": f"Sub-device Type {dev_type}",
+            "model": sub_device_model(dev_type, sub_type),
         }
 
     @property
@@ -3037,8 +3143,23 @@ class JackerySubDeviceSensor(SensorEntity):
             self._coordinator.unregister_sensor(self._attr_unique_id)
         await super().async_will_remove_from_hass()
 
+    def set_battery_pack_state(self, pack: dict) -> None:
+        """Take over value and availability of a live battery sensor."""
+        value = pack.get(self._sensor_config.get("key", ""))
+        try:
+            if value is not None:
+                self._attr_native_value = float(value)
+        except (TypeError, ValueError):
+            value = None
+        self._attr_available = value is not None and self._coordinator.battery_pack_online(self._plug_sn)
+
     def _update_from_coordinator(self, data: dict) -> None:
         """Receive data from coordinator."""
+        if self._data_key == "battery_packs":
+            self.set_battery_pack_state((data.get("battery_packs") or {}).get(self._plug_sn) or {})
+            self.async_write_ha_state()
+            return
+
         if self._use_expansion:
             exp_data = (data.get("expansion_batteries") or {}).get(self._plug_sn)
             if not exp_data:
@@ -3285,7 +3406,7 @@ class JackerySmartMeterHttpSensor(SensorEntity):
             **via_device_info(coordinator.hass, config_entry_id, main_device_id),
             "name": f"Jackery SmartMeter {sm_sn}",
             "manufacturer": "Jackery",
-            "model": "SmartMeter HTO907A",
+            "model": sub_device_model(3, 5),
         }
 
     @property
@@ -3352,7 +3473,7 @@ class JackerySmartMeter1PHttpSensor(SensorEntity):
             **via_device_info(coordinator.hass, config_entry_id, main_device_id),
             "name": f"Jackery SmartMeter {sm_sn}",
             "manufacturer": "Jackery",
-            "model": "SmartMeter HTO906A",
+            "model": sub_device_model(3, 4),
         }
 
     @property

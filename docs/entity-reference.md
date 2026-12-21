@@ -76,7 +76,7 @@ or under **Settings → Devices & Services → Jackery → your device → entit
 | SmartMeter: diagnostics (commMode, commState, IP) | 3 | Diagnosing SmartMeter connection issues |
 | Energy-flow breakdowns (PV→Battery, Battery→Grid, …) | ~15 | Sankey diagrams, detailed analytics |
 | EPS (off-grid socket) power + energy | 4 | Off-grid monitoring |
-| Expansion battery (BP2500): charge + discharge energy | 2 | Multi-battery setups |
+| Expansion battery (BP2500): SOC, power, energy (per battery) | 5 | Multi-battery setups |
 | Inverter stack, grid AC side | 4 | Detailed inverter diagnostics |
 | Diagnostics + configuration (WiFi, IP, limits, status) | ~60 | Troubleshooting, automations |
 
@@ -337,10 +337,14 @@ Unique IDs use the pattern `jackery_{device_sn}_http_sm1p_{smartmeter_sn}_{key}`
 
 ## Expansion battery sensors (BP2500, devType=1, subType=0)
 
-Entity IDs include the BP2500's serial number. Only cumulative energy is available via MQTT.
+Entity IDs include the BP2500's serial number. SOC and power (since v2.7.0) appear only if the SolarVault answers the battery poll, and become unavailable after
+60 s without an answer. An idle battery reports no power fields; the power sensors then show 0 W. The energy counters update about every 10 minutes.
 
 | Entity name | entity_id | MQTT field |
 |---|---|---|
+| SOC | `sensor.jackery_battery_{bp2500_sn}_soc` | `batSoc` (%) |
+| Charge Power | `sensor.jackery_battery_{bp2500_sn}_charge_power` | `inPw` (W) |
+| Discharge Power | `sensor.jackery_battery_{bp2500_sn}_discharge_power` | `outPw` (W) |
 | Charge Energy | `sensor.jackery_battery_{bp2500_sn}_charge_energy` | `inEgy` (×0.01 kWh) |
 | Discharge Energy | `sensor.jackery_battery_{bp2500_sn}_discharge_energy` | `outEgy` (×0.01 kWh) |
 

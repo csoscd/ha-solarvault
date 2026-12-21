@@ -116,6 +116,19 @@ def _repair_subdevice_unique_id(
     uid_owner[canonical] = entity_entry
 
 
+def find_device(
+    registry: dr.DeviceRegistry, identifier: tuple[str, str], config_entry_id: str
+) -> dr.DeviceEntry | None:
+    """Return the device with this identifier.
+
+    HA 2026.8 replaced ``async_get_device`` (removal in 2027.8) with a lookup per config entry.
+    """
+    lookup = getattr(registry, "async_get_device_by_identifier", None)
+    if lookup is not None:
+        return lookup(identifier, config_entry_id)
+    return registry.async_get_device(identifiers={identifier})
+
+
 async def _migrate_unique_ids(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Migrate entity unique IDs from v1.x single-instance format to v2.0 multi-instance format.
 
@@ -159,7 +172,7 @@ async def _migrate_unique_ids(hass: HomeAssistant, entry: ConfigEntry) -> None:
     device_reg = dr.async_get(hass)
     subdevice_device_ids: set[str] = {
         device.id
-        for device in device_reg.devices.values()
+        for device in dr.async_entries_for_config_entry(device_reg, entry.entry_id)
         for identifier in device.identifiers
         if len(identifier) == 2
         and identifier[0] == DOMAIN
@@ -244,7 +257,7 @@ async def _migrate_unique_ids(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
     # Migrate main device identifier in device registry from config_entry_id to device_sn
     device_reg = dr.async_get(hass)
-    old_device = device_reg.async_get_device(identifiers={(DOMAIN, entry_id)})
+    old_device = find_device(device_reg, (DOMAIN, entry_id), entry_id)
     if old_device:
         device_reg.async_update_device(
             old_device.id,
