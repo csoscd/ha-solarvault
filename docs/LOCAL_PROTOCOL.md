@@ -82,6 +82,8 @@ Sent approximately every **11 seconds** on the `/status` topic. Contains all rea
 | `batInPw` | W | Charge power — **main unit only** (does NOT include expansion batteries like BP2500) |
 | `batOutPw` | W | Discharge power — **main unit only** |
 | `cellTemp` | 0.1 °C | Cell temperature (raw value 250 = 25.0 °C) |
+| `maxCellTemp` / `minCellTemp` | 0.1 °C | Warmest / coldest cell of the stack (seen with firmware 1.6.0) |
+| `maxCellVolt` / `minCellVolt` | 0.0001 V | Highest / lowest cell voltage (e.g. 33500 = 3.350 V) |
 | `batNum` | – | Number of connected expansion battery packs |
 | `batState` | – | Battery state: `0`=transitioning, `1`=charging (normal), `2`=active discharge |
 

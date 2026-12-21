@@ -257,6 +257,16 @@ Every push and pull request runs three GitHub Actions jobs automatically:
 
 ---
 
+### What's new in v2.8.0
+
+- **Cell temperature and cell voltage extremes:** four new sensors (max/min cell temperature, max/min cell
+  voltage) for the whole battery stack. The values are part of the regular status messages; seen with firmware
+  1.6.0. On firmware which does not send them the sensors stay "unknown".
+
+**Upgrade notes:** restart Home Assistant (new translation keys).
+
+---
+
 ### What's new in v2.7.1
 
 - **Battery power shown as unavailable while idle:** the SolarVault leaves out the power fields of an idle

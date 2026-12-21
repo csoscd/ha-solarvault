@@ -284,6 +284,10 @@
             "ethernet_ip": {
                 "name": "Ethernet IP"
             },
+            "max_cell_temperature": {"name": "Max Cell Temperature"},
+            "min_cell_temperature": {"name": "Min Cell Temperature"},
+            "max_cell_voltage": {"name": "Max Cell Voltage"},
+            "min_cell_voltage": {"name": "Min Cell Voltage"},
             "wlan_ip": {
                 "name": "WLAN IP"
             },

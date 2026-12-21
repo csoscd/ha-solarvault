@@ -576,6 +576,47 @@ SENSORS: dict[str, dict[str, Any]] = {
         "device_class": None,
         "state_class": None,
     },
+    # Cell extremes of the whole battery stack (type-2, seen with firmware 1.6.0)
+    "max_cell_temperature": {
+        "json_key": "maxCellTemp",
+        "name": "Max Cell Temperature",
+        "unit": UnitOfTemperature.CELSIUS,
+        "icon": "mdi:thermometer-chevron-up",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "scale": 0.1,
+        "precision": 1,
+    },
+    "min_cell_temperature": {
+        "json_key": "minCellTemp",
+        "name": "Min Cell Temperature",
+        "unit": UnitOfTemperature.CELSIUS,
+        "icon": "mdi:thermometer-chevron-down",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "scale": 0.1,
+        "precision": 1,
+    },
+    "max_cell_voltage": {
+        "json_key": "maxCellVolt",
+        "name": "Max Cell Voltage",
+        "unit": UnitOfElectricPotential.VOLT,
+        "icon": "mdi:flash-triangle",
+        "device_class": SensorDeviceClass.VOLTAGE,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "scale": 0.0001,
+        "precision": 3,
+    },
+    "min_cell_voltage": {
+        "json_key": "minCellVolt",
+        "name": "Min Cell Voltage",
+        "unit": UnitOfElectricPotential.VOLT,
+        "icon": "mdi:flash-triangle-outline",
+        "device_class": SensorDeviceClass.VOLTAGE,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "scale": 0.0001,
+        "precision": 3,
+    },
     "wlan_ip": {
         "json_key": "wip",
         "name": "WLAN IP",
@@ -2945,6 +2986,8 @@ class JackerySensor(SensorEntity):
         self._attr_icon = self._config["icon"]
         self._attr_device_class = self._config["device_class"]
         self._attr_state_class = self._config["state_class"]
+        if "precision" in self._config:
+            self._attr_suggested_display_precision = self._config["precision"]
         self._has_enum_raw_value: bool = False
         self._enum_raw_value: Any = None
         # Multi-instance unique ID: includes device_sn so two SolarVaults on the same HA don't clash

@@ -96,6 +96,10 @@ or under **Settings → Devices & Services → Jackery → your device → entit
 | Total Battery Discharge Power | `sensor.jackery_total_battery_discharge_power` | calculated | All units |
 | Battery Net Power | `sensor.jackery_battery_net_power` | calculated | Positive = charging |
 | Battery Temperature | `sensor.jackery_battery_temperature` | `cellTemp` | ×0.1 °C |
+| Max Cell Temperature | `sensor.jackery_max_cell_temperature` | `maxCellTemp` | ×0.1 °C, whole stack, firmware 1.6.0 |
+| Min Cell Temperature | `sensor.jackery_min_cell_temperature` | `minCellTemp` | ×0.1 °C |
+| Max Cell Voltage | `sensor.jackery_max_cell_voltage` | `maxCellVolt` | ×0.0001 V |
+| Min Cell Voltage | `sensor.jackery_min_cell_voltage` | `minCellVolt` | ×0.0001 V |
 | Battery Count | `sensor.jackery_battery_count` | `batNum` | Number of packs |
 | Battery State | `sensor.jackery_battery_state` | `batState` | 0/1/2 |
 | Battery Charge Energy | `sensor.jackery_battery_charge_energy` | `batChgEgy` | ×0.01 kWh |
