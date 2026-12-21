@@ -337,7 +337,8 @@ Unique IDs use the pattern `jackery_{device_sn}_http_sm1p_{smartmeter_sn}_{key}`
 
 ## Expansion battery sensors (BP2500, devType=1, subType=0)
 
-Entity IDs include the BP2500's serial number. Only cumulative energy is available via MQTT.
+Entity IDs include the BP2500's serial number. The integration currently exposes the cumulative energy only. SOC and power per pack can be queried via MQTT
+(see [LOCAL_PROTOCOL.md](LOCAL_PROTOCOL.md) §7.4) but are not evaluated yet.
 
 | Entity name | entity_id | MQTT field |
 |---|---|---|

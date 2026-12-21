@@ -34,7 +34,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from . import DOMAIN
+from . import DOMAIN, find_device
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -1918,7 +1918,7 @@ class JackeryDataCoordinator:
         registry = dr.async_get(self.hass)
         model = DEVICE_TYPE_MODEL_MAP.get(self._device_type or 0, DEFAULT_MODEL)
         identifier = self._device_sn or self.config_entry_id
-        device = registry.async_get_device(identifiers={(DOMAIN, identifier)})
+        device = find_device(registry, (DOMAIN, identifier), self.config_entry_id)
         if device:
             registry.async_update_device(device.id, model=model, sw_version=self._soft_ver)
             _LOGGER.debug("Device registry updated: model=%s sw_version=%s", model, self._soft_ver)
@@ -1958,7 +1958,7 @@ class JackeryDataCoordinator:
         try:
             dev_reg = dr.async_get(self.hass)
             # Identifier must match JackerySubDeviceSensor._attr_device_info
-            device = dev_reg.async_get_device(identifiers={(DOMAIN, f"sub_{sn}")})
+            device = find_device(dev_reg, (DOMAIN, f"sub_{sn}"), self.config_entry_id)
             if device is not None:
                 dev_reg.async_remove_device(device.id)
                 _LOGGER.info("Sub-device %s unbound — removed from HA device registry.", sn)
@@ -2084,6 +2084,7 @@ class JackeryDataCoordinator:
                             config_entry_id=self.config_entry_id,
                             data_key=data_key,
                             sensor_group=sensor_group,
+                            sub_type=sub_type,
                         )
                         new_entities.append(entity)
 
@@ -2761,6 +2762,17 @@ class JackeryDataCoordinator:
                 entity.mark_http_unavailable()
 
 
+# Sub-devices with a known product name, by (devType, subType)
+SUBDEVICE_MODELS = {(3, 4): "SmartMeter HTO906A", (3, 5): "SmartMeter HTO907A"}
+
+
+def sub_device_model(dev_type: int | None, sub_type: int | None) -> str:
+    """Return the model name, identical for the MQTT and HTTP entities of one device."""
+    if isinstance(dev_type, int) and isinstance(sub_type, int) and (dev_type, sub_type) in SUBDEVICE_MODELS:
+        return SUBDEVICE_MODELS[(dev_type, sub_type)]
+    return f"Sub-device Type {dev_type}"
+
+
 def via_device_info(hass: HomeAssistant | None, config_entry_id: str, main_device_id: str) -> Any:
     """Return the device_info entry which links a sub-device to the main device.
 
@@ -2973,6 +2985,7 @@ class JackerySubDeviceSensor(SensorEntity):
         use_cts: bool = False,       # legacy — prefer data_key
         use_expansion: bool = False,
         sensor_group: str = "",
+        sub_type: int | None = None,
     ) -> None:
         """Initialize."""
         self._plug_sn = plug_sn
@@ -3020,7 +3033,7 @@ class JackerySubDeviceSensor(SensorEntity):
             **via_device_info(coordinator.hass, config_entry_id, main_device_id),
             "name": f"Jackery {device_name} {plug_sn}",
             "manufacturer": "Jackery",
-            "model": f"Sub-device Type {dev_type}",
+            "model": sub_device_model(dev_type, sub_type),
         }
 
     @property
@@ -3285,7 +3298,7 @@ class JackerySmartMeterHttpSensor(SensorEntity):
             **via_device_info(coordinator.hass, config_entry_id, main_device_id),
             "name": f"Jackery SmartMeter {sm_sn}",
             "manufacturer": "Jackery",
-            "model": "SmartMeter HTO907A",
+            "model": sub_device_model(3, 5),
         }
 
     @property
@@ -3352,7 +3365,7 @@ class JackerySmartMeter1PHttpSensor(SensorEntity):
             **via_device_info(coordinator.hass, config_entry_id, main_device_id),
             "name": f"Jackery SmartMeter {sm_sn}",
             "manufacturer": "Jackery",
-            "model": "SmartMeter HTO906A",
+            "model": sub_device_model(3, 4),
         }
 
     @property

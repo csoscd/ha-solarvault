@@ -359,6 +359,22 @@ community capture with `commMode=2`. Measurements are available over its local H
 | `commState` | Communication state: `1`=online |
 | `commMode` | `1`=LAN (switch commands work), `2`=Cloud (commands ignored) |
 
+### 7.4 Battery Packs (`devType=1`)
+
+Answer to a type-100 poll with `{"devType": 1}`, observed on SV3 Pro Max with two BP2500 (2026-12-21).
+The integration does **not** poll or evaluate this yet.
+
+```json
+{"type": 101, "body": {"cmd": 110, "devType": 1, "batteryPacks": [
+  {"deviceSn": "<SN>", "devType": 1, "subType": 0, "commState": 1, "batSoc": 4, "inPw": 9, "outPw": 0}]}}
+```
+
+| Field | Unit | Description |
+|-------|------|-------------|
+| `batSoc` | % | SOC of this pack |
+| `inPw` / `outPw` | W | Charge / discharge power of this pack |
+| `commState` | – | `1`=online |
+
 ---
 
 ## 8. Control Commands
@@ -430,7 +446,7 @@ Device acknowledges successful writes with a `cmd=107` response.
 ```json
 {"type": 100, "eventId": 0, "messageId": 4567, "ts": <ts>, "token": "<token>", "body": {"devType": 3}}
 ```
-`devType`: `2`=CT discovery (metadata only, no power fields), `3`=SmartMeter real-time data, `6`=smart plugs.
+`devType`: `1`=battery packs (§7.4), `2`=CT discovery (metadata only, no power fields), `3`=SmartMeter real-time data, `6`=smart plugs.
 
 **Full system state (type 105):**
 ```json
@@ -572,8 +588,8 @@ Positive = net charging, negative = net discharging. Note that `batInPw`/`batOut
 
 | Topic | Observation |
 |-------|-------------|
-| **BP2500 real-time power** | Not exposed via MQTT. Only cumulative `inEgy`/`outEgy` (type-23) are available. |
-| **BP2500 individual SOC** | Merged into combined `soc` by the BEMS controller. Never published separately — firmware design decision. |
+| **BP2500 real-time data** | Not in type-2/23. Available per pack via a type-100 poll with `devType=1` (§7.4). |
+| **BP2500 individual SOC** | Not in type-2/23 (only the combined `soc`); `batSoc` per pack via type-100 `devType=1` (§7.4). |
 | **`batInPw` scope** | Main unit only (BEMS0002 ADC path). Diverges from total battery power by BP2500 contribution. |
 | **Type-23 forward spikes** | Device occasionally sends unrealistically large jumps (e.g. +8.88 kWh in 10 min). These are not counter resets. HA's `TOTAL_INCREASING` cannot filter them. Correct manually in HA Statistics. |
 | **`batState` semantics** | `0`=transitioning (appears at 100% charge completion AND post-discharge settling), `1`=normal charging, `2`=active discharge |

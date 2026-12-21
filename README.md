@@ -251,6 +251,15 @@ Every push and pull request runs three GitHub Actions jobs automatically:
 
 ---
 
+### Unreleased
+
+- **No more deprecation warnings from the device registry:** replaced `async_get_device` and direct access to
+  `device_registry.devices`, both removed in Home Assistant 2027.
+- **Stable SmartMeter model name:** MQTT and HTTP entities now report the same model
+  (`SmartMeter HTO907A` / `SmartMeter HTO906A`) instead of alternating with `Sub-device Type 3`.
+
+---
+
 ### What's new in v2.6.1
 
 - **Sub-devices unavailable on Home Assistant 2026.12 fixed (issue #36):** Home Assistant 2026.8 replaced the

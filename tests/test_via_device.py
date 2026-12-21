@@ -13,8 +13,8 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.jackery import DOMAIN
-from custom_components.jackery.sensor import via_device_info
+from custom_components.jackery import DOMAIN, find_device
+from custom_components.jackery.sensor import sub_device_model, via_device_info
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
 
@@ -73,6 +73,20 @@ async def test_sub_devices_are_linked_to_main_device(hass, caplog):
         # Reported by HA versions which know via_device_id (2026.8+)
         assert "deprecated `via_device` parameter" not in caplog.text
 
+        # MQTT entities must report the same model as the HTTP entities of the SmartMeter
+        assert devices[f"sub_{_SM_SN}"].model == "SmartMeter HTO907A"
+
+        # Firmware update and unbinding use the device lookup
+        coordinator._soft_ver = "1234"
+        await coordinator._update_device_registry()
+        coordinator._remove_subdevice_from_ha(_PLUG_SN)
+        await hass.async_block_till_done()
+        assert find_device(dev_reg, (DOMAIN, f"sub_{_PLUG_SN}"), entry.entry_id) is None
+        assert find_device(dev_reg, (DOMAIN, _SN), entry.entry_id).sw_version == "1234"
+        # None of this may use deprecated registry APIs
+        assert "which is deprecated" not in caplog.text
+        assert "uses `device_registry.devices`" not in caplog.text
+
         await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -102,3 +116,18 @@ def test_via_device_info(registry, expected):
 def test_via_device_info_without_hass():
     """Unit-test coordinators have no hass instance."""
     assert via_device_info(None, "entry", _SN) == {"via_device": (DOMAIN, _SN)}
+
+
+@pytest.mark.parametrize(
+    ("dev_type", "sub_type", "model"),
+    [
+        (3, 5, "SmartMeter HTO907A"),
+        (3, 4, "SmartMeter HTO906A"),
+        (3, 2, "Sub-device Type 3"),
+        (6, None, "Sub-device Type 6"),
+        (3, [5], "Sub-device Type 3"),
+    ],
+)
+def test_sub_device_model(dev_type, sub_type, model):
+    """Known SmartMeters get their product name, everything else the generic one."""
+    assert sub_device_model(dev_type, sub_type) == model
