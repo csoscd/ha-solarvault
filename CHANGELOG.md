@@ -6,6 +6,13 @@ name, choose **Install another version**, then restart Home Assistant.
 
 ---
 
+## 2.9.1 – 2026-12-21
+
+**Changed**
+- A schedule which is saved without any difference is no longer sent to the SolarVault, to avoid needless writes to
+  its flash memory. Changing values are still written every time, see
+  [Do not write too often](README.md#do-not-write-too-often-flash-wear).
+
 ## 2.9.0 – 2026-12-21
 
 Includes everything of the 2.8.0 pre-release (cell temperature and voltage).

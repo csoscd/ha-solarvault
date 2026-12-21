@@ -29,7 +29,9 @@ is accepted for damage to the device, loss of warranty, costs or any other conse
 
 ### What's new
 
-#### 2.9.0 – Schedules and storm warning
+#### 2.9.1 – Schedules and storm warning
+
+- **New in 2.9.1:** a schedule which is saved without any difference is no longer sent to the device.
 
 - **Plan charging and discharging** with your own power, repeated daily or weekly, in the calendar "Schedule".
   [How to use schedules](#schedules) · [Automations](#automations-with-schedules)
@@ -251,7 +253,8 @@ limited number of such cycles.
 What writes to it:
 
 - every added, changed, paused or deleted schedule (calendar, number, switch, `jackery.set_schedule`,
-  `jackery.delete_schedule`), **also if nothing is different**
+  `jackery.delete_schedule`). Since 2.9.1 the integration does not send a schedule which is unchanged compared with
+  the list it reads from the device every 30 seconds; the device itself would write unchanged values too
 - every *changed* value of the *Default Output Power*
 - storm warning windows are stored the same way, in a block of their own
 
@@ -275,8 +278,7 @@ stored has not been examined. **No guarantee of any kind; you use this at your o
 - Do **not** regulate the output power continuously, e.g. a zero feed-in automation which adjusts
   *Default Output Power* or a schedule following your meter. For that use the device's own
   *Self-Consumption* mode or *Follow Meter Power*.
-- Call `jackery.set_schedule` only if something really changes (add a condition, or trigger on a change and not on
-  a time pattern).
+- Trigger on a change and not on a time pattern. Unchanged schedules are not sent, but every different value is.
 - If your automation has to react to a fluctuating value, change in large steps and limit it, e.g. to a few times
   per hour at most.
 

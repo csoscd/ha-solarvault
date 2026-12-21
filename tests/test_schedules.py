@@ -234,6 +234,23 @@ async def test_without_a_reply_nothing_is_written(hass):
         assert written() == []
 
 
+async def test_an_unchanged_schedule_is_not_written_again(hass):
+    async with _running(hass) as (send, _entity_id, written, _calendar, coordinator):
+        await send(_list(_task()))
+        same = {"start": daytime(0, 30), "end": daytime(8, 0), "power": 150, "days": tuple(range(7)), "enabled": True}
+        assert await coordinator.schedules.async_save("111") == "111"
+        assert await coordinator.schedules.async_save("111", **same) == "111"
+        assert written() == []
+
+        # every single difference is written
+        for number, change in enumerate(
+            [{"power": -150}, {"start": daytime(0, 31)}, {"end": daytime(8, 1)}, {"days": (0,)}, {"enabled": False}], 1
+        ):
+            await send(_list(_task()))
+            await coordinator.schedules.async_save("111", **{**same, **change})
+            assert len(written()) == number, change
+
+
 def _event(title="-400 W", rrule="FREQ=DAILY", day=21, start=(19, 0), end=(19, 15)):
     tz = dt_util.get_default_time_zone()
     return {

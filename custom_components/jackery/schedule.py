@@ -206,6 +206,9 @@ class ScheduleManager:
         plan["start"] = plan["start"].replace(second=0, microsecond=0, tzinfo=None)
         plan["end"] = plan["end"].replace(second=0, microsecond=0, tzinfo=None)
         plan["days"] = tuple(sorted(set(plan["days"])))
+        # The device rewrites its flash for every save, also if nothing differs from the list read every 30 s
+        if plan == old:
+            return plan_id
         self._validate(plan)
 
         await self._async_send(ACTION_SAVE, plan)
