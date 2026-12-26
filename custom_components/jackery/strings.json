@@ -111,6 +111,8 @@
             "battery_discharge_power": {"name": "Main Unit Discharge Power"},
             "total_battery_charge_power": {"name": "Total Battery Charge Power"},
             "total_battery_discharge_power": {"name": "Total Battery Discharge Power"},
+            "battery_charge_power_measured": {"name": "Battery Charge Power (Measured)"},
+            "battery_discharge_power_measured": {"name": "Battery Discharge Power (Measured)"},
             "battery_temperature": {"name": "Battery Temperature"},
             "battery_count": {"name": "Battery Count"},
             "battery_charge_energy": {"name": "Battery Charge Energy"},

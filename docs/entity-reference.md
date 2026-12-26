@@ -97,6 +97,8 @@ or under **Settings → Devices & Services → Jackery → your device → entit
 | Main Unit Discharge Power | `sensor.jackery_main_unit_discharge_power` | `batOutPw` | Main unit |
 | Total Battery Charge Power | `sensor.jackery_total_battery_charge_power` | calculated | All units |
 | Total Battery Discharge Power | `sensor.jackery_total_battery_discharge_power` | calculated | All units |
+| Battery Charge Power (Measured) | `sensor.jackery_battery_charge_power_measured` | `batInPw` of type 106 | All units, measured by the device, updated about every 30 s, disabled by default |
+| Battery Discharge Power (Measured) | `sensor.jackery_battery_discharge_power_measured` | `batOutPw` of type 106 | All units, measured by the device, updated about every 30 s, disabled by default |
 | Battery Net Power | `sensor.jackery_battery_net_power` | calculated | Positive = charging |
 | Battery Temperature | `sensor.jackery_battery_temperature` | `cellTemp` | ×0.1 °C |
 | Max Cell Temperature | `sensor.jackery_max_cell_temperature` | `maxCellTemp` | ×0.1 °C, whole stack, firmware 1.6.0 |

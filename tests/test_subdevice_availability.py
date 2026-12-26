@@ -22,6 +22,7 @@ def make_coordinator() -> JackeryDataCoordinator:
     """Minimal coordinator for availability/deletion tests (no HA / MQTT required)."""
     coord = JackeryDataCoordinator.__new__(JackeryDataCoordinator)
     coord.hass = None
+    coord._device_sn = "HOST001"
     coord._known_plugs = set()
     coord._expansion_battery_sns = set()
     coord._subdevice_missing_since = {}
@@ -155,3 +156,72 @@ def test_startup_grace_period_suppresses_offline():
 
     # Phase 0 should have skipped PLUG_SN due to grace period → availability unchanged
     fake_entity.async_write_ha_state.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# commState=0: a listed but unreachable sub-device does not count as seen
+# ---------------------------------------------------------------------------
+
+CT_SN = "ac1518779cb4"
+
+
+def _ct(comm_state, **extra):
+    return {"deviceSn": CT_SN, "devType": 3, "subType": 5, "commState": comm_state, **extra}
+
+
+def test_online_ct_refreshes_last_seen():
+    coord = make_coordinator()
+    coord._merge_subdevice_arrays({"cts": [_ct(1, tPhasePw=120)]})
+    assert coord._subdevice_last_seen[CT_SN] > 0
+
+
+def test_offline_ct_does_not_refresh_last_seen():
+    """commState=0 with tPhasePw=0 must not look like live data of 0 W."""
+    coord = make_coordinator()
+    coord._merge_subdevice_arrays({"cts": [_ct(1, tPhasePw=120)]})
+    seen = coord._subdevice_last_seen[CT_SN] = time.time() - 30
+    coord._merge_subdevice_arrays({"cts": [_ct(0, tPhasePw=0)]})
+    assert coord._subdevice_last_seen[CT_SN] == seen
+
+
+def test_offline_ct_never_seen_stays_unseen():
+    coord = make_coordinator()
+    coord._merge_subdevice_arrays({"cts": [_ct(0, tPhasePw=0)]})
+    assert CT_SN not in coord._subdevice_last_seen
+
+
+def test_ct_recovers_when_it_reports_online_again():
+    coord = make_coordinator()
+    coord._merge_subdevice_arrays({"cts": [_ct(0, tPhasePw=0)]})
+    assert CT_SN not in coord._subdevice_last_seen
+    coord._merge_subdevice_arrays({"cts": [_ct(1, tPhasePw=80)]})
+    assert coord._subdevice_last_seen[CT_SN] > 0
+
+
+def test_point_update_without_comm_state_uses_cached_offline_state():
+    coord = make_coordinator()
+    coord._merge_subdevice_arrays({"cts": [_ct(0, tPhasePw=0)]})
+    coord._merge_subdevice_point_update({"deviceSn": CT_SN, "tPhasePw": 0})
+    assert CT_SN not in coord._subdevice_last_seen
+
+
+def test_point_update_without_comm_state_online_device_refreshes():
+    coord = make_coordinator()
+    coord._merge_subdevice_arrays({"cts": [_ct(1, tPhasePw=50)]})
+    coord._subdevice_last_seen[CT_SN] = time.time() - 30
+    before = coord._subdevice_last_seen[CT_SN]
+    coord._merge_subdevice_point_update({"deviceSn": CT_SN, "tPhasePw": 60})
+    assert coord._subdevice_last_seen[CT_SN] > before
+
+
+def test_offline_ct_becomes_unavailable_after_timeout():
+    coord = make_coordinator()
+    coord._known_plugs.add(CT_SN)
+    coord._subdevice_last_seen[CT_SN] = time.time() - OFFLINE_TIMEOUT - 5
+    entity = MagicMock()
+    entity.available = True
+    coord._sensors["ct_x"] = entity
+    with patch.object(coord, "_entity_keys_for_subdevice", return_value=["ct_x"]):
+        coord._merge_subdevice_arrays({"cts": [_ct(0, tPhasePw=0)]})
+        coord._check_for_new_plugs({"cts": [_ct(0, tPhasePw=0)]})
+    assert entity._attr_available is False

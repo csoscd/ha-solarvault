@@ -143,6 +143,12 @@
             "total_battery_discharge_power": {
                 "name": "Gesamtentladeleistung Batterie"
             },
+            "battery_charge_power_measured": {
+                "name": "Ladeleistung Batterie (gemessen)"
+            },
+            "battery_discharge_power_measured": {
+                "name": "Entladeleistung Batterie (gemessen)"
+            },
             "battery_temperature": {
                 "name": "Batterietemperatur"
             },

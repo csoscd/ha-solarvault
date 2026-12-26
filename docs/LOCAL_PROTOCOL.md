@@ -96,6 +96,12 @@ Sent approximately every **11 seconds** on the `/status` topic. Contains all rea
 > The BP2500's power is tracked by the BP2500's own Coulomb Counter and is **not** included in
 > these fields — they can diverge by 200–300 W when the expansion pack is actively charging.
 > Power and SOC per expansion pack are available via the `devType=1` poll (§7.4).
+>
+> **Type 106 reports the total:** `batInPw`/`batOutPw` in the type-106 reply (§5) cover all battery units together
+> (main unit plus expansion batteries). Checked on 2026-12-21/22 with a 24 h capture (SV3 Pro Max, two BP2500):
+> in 244 samples under load the type-106 value equals type 2 plus the sum of `inPw`/`outPw` of `batteryPacks`
+> within 50 W in 235 cases (median difference 7 W); type 2 alone differs by 136 W (median) while a pack is active.
+> Type 106 arrives only about every 30–36 s, so the integration keeps it apart (`systemBatInPw`/`systemBatOutPw`).
 
 ### 3.2 Solar (PV)
 
@@ -662,7 +668,7 @@ Positive = net charging, negative = net discharging. Note that `batInPw`/`batOut
 |-------|-------------|
 | **BP2500 real-time data** | Not in type-2/23. Available per pack via a type-100 poll with `devType=1` (§7.4). |
 | **BP2500 individual SOC** | Not in type-2/23 (only the combined `soc`); `batSoc` per pack via type-100 `devType=1` (§7.4). |
-| **`batInPw` scope** | Main unit only (BEMS0002 ADC path). Diverges from total battery power by BP2500 contribution. |
+| **`batInPw` scope** | Type 2: main unit only (BEMS0002 ADC path), diverges from the total by the BP2500 contribution. Type 106: all battery units together (§3.8). |
 | **Type-23 forward spikes** | Device occasionally sends unrealistically large jumps (e.g. +8.88 kWh in 10 min). These are not counter resets. HA's `TOTAL_INCREASING` cannot filter them. Correct manually in HA Statistics. |
 | **`batState` semantics** | `0`=transitioning (appears at 100% charge completion AND post-discharge settling), `1`=normal charging, `2`=active discharge |
 | **Type 102 / 107** | Not observed on SV3 Pro Max. May require different firmware. |

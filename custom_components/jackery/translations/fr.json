@@ -143,6 +143,12 @@
             "total_battery_discharge_power": {
                 "name": "Puissance de décharge totale batterie"
             },
+            "battery_charge_power_measured": {
+                "name": "Puissance de charge batterie (mesurée)"
+            },
+            "battery_discharge_power_measured": {
+                "name": "Puissance de décharge batterie (mesurée)"
+            },
             "battery_temperature": {
                 "name": "Température de la batterie"
             },
