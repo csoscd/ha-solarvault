@@ -45,9 +45,12 @@ NUMBERS: dict[str, dict[str, Any]] = {
     # values in 10 W steps — not limited to the app's preset options (800/1200/2500 W).
     # ability bit 9 gates the Max Output Power setting in the Jackery app.
     # Source: APK decompile v2.4.1, HomeBody.java.
+    # The upper limit is the hardware limit reported in maxInvStdPw (1200 W on a SolarVault 3 Pro,
+    # 2500 W on a Pro Max, issue #40); 2500 W stays the limit while the device does not report it.
     "maxOutPw": {
         "translation_key": "max_feed_in_power",
         "min": 0, "max": 2500, "step": 10,
+        "max_key": "maxInvStdPw",
         "unit": UnitOfPower.WATT, "optimistic": True,
         "ability_bit": 9,
     },
@@ -191,7 +194,8 @@ class JackeryMainNumber(NumberEntity):
             except (TypeError, ValueError, OverflowError):
                 pass
             else:
-                if new_max != self._attr_native_max_value:
+                # A zero or negative limit would make the slider unusable: ignore it.
+                if new_max > self._attr_native_min_value and new_max != self._attr_native_max_value:
                     self._attr_native_max_value = new_max
                     changed = True
 

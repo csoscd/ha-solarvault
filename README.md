@@ -29,22 +29,17 @@ is accepted for damage to the device, loss of warranty, costs or any other conse
 
 ### What's new
 
-#### 2.9.1 – Schedules and storm warning
+#### 2.10.0 – Measured battery power and feed-in limit
 
-- **New in 2.9.1:** a schedule which is saved without any difference is no longer sent to the device.
+- **Measured battery power:** two new sensors, *Battery Charge/Discharge Power (Measured)*, show what the SolarVault
+  itself measures for all battery units together. They are [disabled by default](#disabled-entities).
+- **Max Feed-in Power (OnGrid)** is limited to what your device can deliver (1200 W on a SolarVault 3 Pro, 2500 W on a
+  Pro Max).
+- **Fix:** a SmartMeter or plug which the SolarVault reports as not connected is no longer shown as available
+  with 0 W.
 
-- **Plan charging and discharging** with your own power, repeated daily or weekly, in the calendar "Schedule".
-  [How to use schedules](#schedules) · [Automations](#automations-with-schedules)
-
-- **Charge from the grid when you want to:** set a time window in the calendar "Storm Warning", e.g. for cheap tariff
-  hours or before severe weather. [How to set a window](#storm-warning)
-- **Automations:** new actions to set and delete windows and schedules.
-- **More values:** cell temperatures and voltages, scheduled charge power, Ethernet MAC.
-- **Tidier for new installations:** rarely needed entities are [disabled](#disabled-entities).
-- ⚠️ **Important for automations:** every change of a schedule is written to the flash memory of your SolarVault.
-  Do not change schedules or the default output power every few seconds or minutes.
-  [Why](#do-not-write-too-often-flash-wear)
-- ⚠️ **You need to act:** the former sensor "Storm Warning" is now a switch. Check your dashboards and automations.
+- ⚠️ **Still important:** every change of a schedule or of the default output power is written to the flash memory of
+  your SolarVault. Do not change them every few seconds or minutes. [Why](#do-not-write-too-often-flash-wear)
 
 All versions: [Changelog](CHANGELOG.md)
 
@@ -385,7 +380,8 @@ triggers:
 
 To keep the device page tidy, **new installations** get the entities which few people need switched off: network
 details (IP, MAC, WiFi), technical values, raw status codes, sensors which repeat a switch or number, cell voltages,
-the energy per phase of the SmartMeter and reactive/apparent power. Entities you already have stay as they are.
+the energy per phase of the SmartMeter, reactive/apparent power and the measured battery power. Entities you already have
+stay as they are.
 
 To enable one: **Settings → Devices & services → Jackery → device**, open the disabled entities, click the one you
 want, then the cog and turn on **Enabled**. Values appear after a short moment. Its history starts at that point.
@@ -494,7 +490,7 @@ Charge Energy and Discharge Energy (type-23).
 |---|---|---|---|---|
 | Number | SOC Charge Limit | `socChgLimit` | 50–100 % | Maximum SOC the battery charges to |
 | Number | SOC Discharge Limit | `socDischgLimit` | 5–49 % | Minimum SOC the battery discharges to |
-| Number | Max Feed-in Power (OnGrid) | `maxOutPw` | 0–2500 W (10 W steps) | Maximum OnGrid feed-in power (Einspeiseleistung). The Jackery app only offers 800/1200/2500 W presets, but live testing confirmed the device accepts and enforces arbitrary 10 W step values. |
+| Number | Max Feed-in Power (OnGrid) | `maxOutPw` | 0–2500 W (10 W steps), upper limit from `maxInvStdPw` (1200 W on a SolarVault 3 Pro, 2500 W on a Pro Max) | Maximum OnGrid feed-in power (Einspeiseleistung). The Jackery app only offers 800/1200/2500 W presets, but live testing confirmed the device accepts and enforces arbitrary 10 W step values. |
 | Number | Default Output Power | `defaultPw` | 0–200 W (10 W steps) | Fallback output power for Benutzerdefiniert mode (workModel=4) when no schedule entry is active. App limit: 200 W. For other values use [schedules](#schedules). Do not [write it too often](#do-not-write-too-often-flash-wear). |
 | Number | Max Grid Feed-In Limit | `maxFeedGrid` | 0–2500 W (10 W steps) | System-level enforced grid feed-in cap. **Distinct from** "Max Feed-In Power" (`maxOutPw`). Confirmed writable via cmd=5 (Issue #11). |
 | Switch | Forced Charging | `socForceChg` | on / off | Matches the "Erzwungenes Laden" toggle in the Jackery app. When **off**: grid charging only triggers as an emergency below 2% SOC. When **on**: grid charging triggers as soon as SOC falls below the configured SOC Discharge Limit. |

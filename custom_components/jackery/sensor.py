@@ -109,6 +109,24 @@ SENSORS: dict[str, dict[str, Any]] = {
         "device_class": SensorDeviceClass.POWER,
         "state_class": SensorStateClass.MEASUREMENT,
     },
+    # Measured by the device itself: type-106 reports the power of all battery units together (main unit
+    # plus expansion batteries), checked against type 2 + batteryPacks. Updated every ~30 s only.
+    "battery_charge_power_measured": {
+        "json_key": "systemBatInPw",
+        "name": "Battery Charge Power (Measured)",
+        "unit": UnitOfPower.WATT,
+        "icon": "mdi:battery-charging",
+        "device_class": SensorDeviceClass.POWER,
+        "state_class": SensorStateClass.MEASUREMENT,
+    },
+    "battery_discharge_power_measured": {
+        "json_key": "systemBatOutPw",
+        "name": "Battery Discharge Power (Measured)",
+        "unit": UnitOfPower.WATT,
+        "icon": "mdi:battery-minus",
+        "device_class": SensorDeviceClass.POWER,
+        "state_class": SensorStateClass.MEASUREMENT,
+    },
     "battery_temperature": {
         "json_key": "cellTemp",
         "name": "Battery Temperature",
@@ -1286,6 +1304,19 @@ def _subdevice_sn(item: dict) -> str | None:
     return sn if isinstance(sn, str) and sn else None
 
 
+def _is_subdevice_comm_offline(item: dict[str, Any] | None) -> bool:
+    """True when the payload explicitly reports commState=0 (sub-device is offline)."""
+    if not isinstance(item, dict):
+        return False
+    comm = item.get("commState")
+    if comm is None:
+        return False
+    try:
+        return int(float(comm)) == 0
+    except (TypeError, ValueError):
+        return False
+
+
 def _merge_subdevice_list(
     existing: list[dict] | None,
     new_items: list[dict],
@@ -1820,6 +1851,11 @@ class JackeryDataCoordinator:
                     # After the window expires, type-106 may update again (covers devices
                     # where a field only appears in type-106 or type-2 has stopped).
                     normalized = _normalize_payload_fields(body)
+                    # batInPw/batOutPw of type 106 cover all battery units, those of type 2 only the
+                    # main unit: keep the first ones under their own keys (not only as a fallback).
+                    for src, dst in (("batInPw", "systemBatInPw"), ("batOutPw", "systemBatOutPw")):
+                        if normalized.get(src) is not None:
+                            self._data_cache[dst] = normalized[src]
                     now = time.time()
                     for k, v in normalized.items():
                         if k in _TYPE106_LIVE_PREFERRED:
@@ -1910,7 +1946,7 @@ class JackeryDataCoordinator:
                 new_plugs.append(item)
                 sn = _subdevice_sn(item)
                 if sn:
-                    self._subdevice_last_seen[sn] = now_ts
+                    self._record_subdevice_seen(sn, item)
             self._data_cache["plugs"] = _merge_subdevice_list(
                 self._data_cache.get("plugs"), new_plugs
             )
@@ -1927,7 +1963,7 @@ class JackeryDataCoordinator:
                 new_cts.append(item)
                 sn = _subdevice_sn(item)
                 if sn:
-                    self._subdevice_last_seen[sn] = now_ts
+                    self._record_subdevice_seen(sn, item)
             self._data_cache["cts"] = _merge_subdevice_list(
                 self._data_cache.get("cts"), new_cts
             )
@@ -1943,7 +1979,7 @@ class JackeryDataCoordinator:
                 new_collectors.append(item)
                 sn = _subdevice_sn(item)
                 if sn:
-                    self._subdevice_last_seen[sn] = now_ts
+                    self._record_subdevice_seen(sn, item)
             self._data_cache["collectors"] = _merge_subdevice_list(
                 self._data_cache.get("collectors"), new_collectors
             )
@@ -2003,6 +2039,27 @@ class JackeryDataCoordinator:
         if new_entities:
             self.add_entities_callback(new_entities)
 
+    def _record_subdevice_seen(self, sn: str, item: dict[str, Any] | None = None) -> None:
+        """Remember when a sub-device was last seen online.
+
+        A device which reports ``commState`` 0 is still listed by the main unit but is not
+        reachable: its values (e.g. 0 W of a SmartMeter) must not count as live data, so the
+        timestamp is not refreshed and its entities become unavailable after OFFLINE_TIMEOUT.
+        If the payload carries no ``commState``, the last cached one decides.
+        """
+        if isinstance(item, dict) and item.get("commState") is not None:
+            if _is_subdevice_comm_offline(item):
+                return
+        else:
+            for key in ("plugs", "plug", "cts", "collectors"):
+                cached = self._data_cache.get(key)
+                if not isinstance(cached, list):
+                    continue
+                for entry in cached:
+                    if isinstance(entry, dict) and _subdevice_sn(entry) == sn and _is_subdevice_comm_offline(entry):
+                        return
+        self._subdevice_last_seen[sn] = time.time()
+
     def _merge_subdevice_point_update(self, body: dict) -> bool:
         """Merge a single sub-device point update (type-102) into the cache.
 
@@ -2014,7 +2071,7 @@ class JackeryDataCoordinator:
         if not sn or sn == self._device_sn or sn == "system":
             return False
 
-        self._subdevice_last_seen[sn] = time.time()
+        self._record_subdevice_seen(sn, body)
 
         # 1. Known device → patch in place (skip null values, they carry no information)
         for key in ("plugs", "plug", "cts", "collectors"):
@@ -3043,6 +3100,7 @@ DISABLED_BY_DEFAULT = frozenset({
     # the same reading as another sensor, or rarely meaningful
     "grid_in_power", "grid_out_power", "grid_side_in_power", "grid_side_out_power",
     "max_cell_voltage", "min_cell_voltage",
+    "battery_charge_power_measured", "battery_discharge_power_measured",
 })
 CT_3PHASE_DISABLED_BY_DEFAULT = frozenset({
     "import_energy_l1", "import_energy_l2", "import_energy_l3",

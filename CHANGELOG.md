@@ -6,6 +6,23 @@ name, choose **Install another version**, then restart Home Assistant.
 
 ---
 
+## 2.10.0 – 2026-12-26
+
+**New**
+- Two sensors with the battery power as measured by the SolarVault itself, for all battery units together (main unit
+  plus expansion batteries): *Battery Charge Power (Measured)* and *Battery Discharge Power (Measured)*. They are
+  disabled by default and update about every 30 seconds. The existing *Total Battery Charge/Discharge Power* are
+  calculated and update faster. A comparison over 24 hours showed that both agree (median difference 12 W).
+  [How to enable one](README.md#disabled-entities)
+
+**Changed**
+- **Max Feed-in Power (OnGrid)** can no longer be set higher than the device can deliver (1200 W on a SolarVault 3 Pro,
+  2500 W on a Pro Max). Without this information from the device the limit stays 2500 W. (issue #40)
+
+**Fixed**
+- A SmartMeter or plug which the SolarVault still lists but reports as not connected (`commState` 0) was shown
+  as available with 0 W. Its entities now become unavailable after one minute.
+
 ## 2.9.1 – 2026-12-21
 
 **Changed**

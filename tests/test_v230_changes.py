@@ -168,3 +168,43 @@ class TestCommModeLabels:
 
     def test_cloud_label(self):
         assert COMM_MODE_LABELS[COMM_MODE_CLOUD] == "cloud"
+
+
+# ---------------------------------------------------------------------------
+# Max Feed-in Power: upper limit from the hardware limit (issue #40)
+# ---------------------------------------------------------------------------
+
+class TestMaxFeedInHardwareLimit:
+    def _make(self):
+        return TestDynamicBoundsUpdate()._make_number("maxOutPw")
+
+    def test_default_limit_is_2500(self):
+        assert self._make()._attr_native_max_value == 2500.0
+
+    def test_pro_limit_1200_from_max_inv_std_pw(self):
+        entity = self._make()
+        entity._update_from_coordinator({"maxInvStdPw": 1200, "maxOutPw": 800})
+        assert entity._attr_native_max_value == 1200.0
+        assert entity._attr_native_value == 800.0
+
+    def test_pro_max_limit_stays_2500(self):
+        entity = self._make()
+        entity._update_from_coordinator({"maxInvStdPw": 2500, "maxOutPw": 2500})
+        assert entity._attr_native_max_value == 2500.0
+
+    def test_limit_not_changed_by_the_setting_itself(self):
+        entity = self._make()
+        entity._update_from_coordinator({"maxInvStdPw": 1200, "maxOutPw": 1200})
+        entity._update_from_coordinator({"maxOutPw": 800})
+        assert entity._attr_native_max_value == 1200.0
+
+    def test_missing_field_keeps_default(self):
+        entity = self._make()
+        entity._update_from_coordinator({"maxOutPw": 800})
+        assert entity._attr_native_max_value == 2500.0
+
+    def test_zero_or_invalid_limit_is_ignored(self):
+        entity = self._make()
+        for bad in (0, -5, "x", None):
+            entity._update_from_coordinator({"maxInvStdPw": bad, "maxOutPw": 800})
+            assert entity._attr_native_max_value == 2500.0
