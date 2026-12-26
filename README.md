@@ -29,14 +29,13 @@ is accepted for damage to the device, loss of warranty, costs or any other conse
 
 ### What's new
 
-#### 2.10.0 – Measured battery power and feed-in limit
+#### 2.10.1 – Off-Grid Auto Shutdown corrected
 
-- **Measured battery power:** two new sensors, *Battery Charge/Discharge Power (Measured)*, show what the SolarVault
-  itself measures for all battery units together. They are [disabled by default](#disabled-entities).
-- **Max Feed-in Power (OnGrid)** is limited to what your device can deliver (1200 W on a SolarVault 3 Pro, 2500 W on a
-  Pro Max).
-- **Fix:** a SmartMeter or plug which the SolarVault reports as not connected is no longer shown as available
-  with 0 W.
+- **Important:** the switch formerly called *Off-Grid Fallback* does **not** switch the EPS output on when the grid is
+  lost. According to the Jackery app it shuts the system down in off-grid operation when the output stays below 25 W
+  for the set time (2–24 h); you then have to switch it on manually. It is now called *Off-Grid Auto Shutdown*. If you
+  enabled it as a kind of emergency power function, please check it. (Thanks to the community member who found this.)
+- The related sensor *Off-Grid Auto Shutdown Time* shows **minutes** (120 = 2 hours), not seconds.
 
 - ⚠️ **Still important:** every change of a schedule or of the default output power is written to the flash memory of
   your SolarVault. Do not change them every few seconds or minutes. [Why](#do-not-write-too-often-flash-wear)
@@ -498,7 +497,7 @@ Charge Energy and Discharge Energy (type-23).
 | Select | Work Mode | `workModel` | Eigenverbrauch / Benutzerdefiniert / Tarifmodus / KI-Modus | Operating mode selector. Note: tariff configuration and KI strategy selection are not accessible; schedules of the custom mode are (see [Schedules](#schedules)). |
 | Switch | Auto Standby Allowed | `isAutoStandby` | on / off | Whether auto-standby is permitted |
 | Switch | EPS Switch | `swEps` | on / off | Enable/disable EPS (off-grid) output |
-| Switch | Off-Grid Fallback | `offGridDown` | on / off | Automatically activate EPS output when grid power is lost. Only effective when EPS Switch is off; if EPS is permanently enabled, this setting has no effect. |
+| Switch | Off-Grid Auto Shutdown | `offGridDown` | on / off | Automatic shutdown in off-grid operation: according to the app the system switches itself off when the output stays below 25 W for the set time (2–24 h) and must be switched on manually afterwards. It does **not** switch the EPS output on. Only enable it if you want this. Effect not verified on the device. |
 | Switch | Follow Meter Power (Zähler folgen) | `isFollowMeterPw` | on / off | Sub-mode within Benutzerdefiniert (workModel=4): device tracks the SmartMeter to achieve net-zero grid exchange. **Only available when Work Mode = Benutzerdefiniert.** |
 | Switch | Storm Warning | `wps` | on / off | Storm warning windows charge only while on. See [Storm warning](#storm-warning). |
 | Calendar | Storm Warning | types 40–43 | – | One event per charging window |

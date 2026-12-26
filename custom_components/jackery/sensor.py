@@ -819,8 +819,8 @@ SENSORS: dict[str, dict[str, Any]] = {
     },
     "off_grid_time": {
         "json_key": "offGridTime",
-        "name": "Off-Grid Switch Time",
-        "unit": UnitOfTime.SECONDS,
+        "name": "Off-Grid Auto Shutdown Time",
+        "unit": UnitOfTime.MINUTES,  # minutes (120 = 2 h), see docs/LOCAL_PROTOCOL.md
         "icon": "mdi:timer-outline",
         "device_class": None,
         "state_class": None,

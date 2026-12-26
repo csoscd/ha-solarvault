@@ -113,7 +113,7 @@
                 "name": "EPS Switch"
             },
             "off_grid_fallback": {
-                "name": "Off-Grid Fallback"
+                "name": "Off-Grid Auto Shutdown"
             },
             "follow_meter_power": {
                 "name": "Follow Meter Power"
@@ -388,7 +388,7 @@
                 "name": "Max System Input Power"
             },
             "off_grid_time": {
-                "name": "Off-Grid Switch Time"
+                "name": "Off-Grid Auto Shutdown Time"
             },
             "max_feed_grid_power": {
                 "name": "Max Feed Grid Power"

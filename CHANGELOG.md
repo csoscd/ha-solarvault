@@ -6,6 +6,19 @@ name, choose **Install another version**, then restart Home Assistant.
 
 ---
 
+## 2.10.1 – 2026-12-26
+
+**Fixed**
+- The switch *Off-Grid Fallback* was described wrongly. It does not switch the EPS output on when the grid is lost.
+  According to the Jackery app it shuts the system down in off-grid operation when the output stays below 25 W for
+  the set time (2, 8, 12 or 24 hours); afterwards it has to be switched on manually. The switch is now called
+  *Off-Grid Auto Shutdown*; if you enabled it as an emergency power function, please check it. The effect on the
+  device itself is not verified. Entity IDs of existing installations do not change.
+- The sensor *Off-Grid Switch Time* is now called *Off-Grid Auto Shutdown Time* and shows minutes (120 = 2 hours)
+  instead of seconds.
+
+---
+
 ## 2.10.0 – 2026-12-26
 
 **New**

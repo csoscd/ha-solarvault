@@ -113,7 +113,7 @@
                 "name": "EPS-Schalter"
             },
             "off_grid_fallback": {
-                "name": "Off-Grid-Fallback"
+                "name": "Automatische Abschaltung im Inselbetrieb"
             },
             "follow_meter_power": {
                 "name": "Zähler folgen"
@@ -388,7 +388,7 @@
                 "name": "Max. Systemeingangsleistung"
             },
             "off_grid_time": {
-                "name": "Off-Grid-Schaltzeit"
+                "name": "Abschaltzeit im Inselbetrieb"
             },
             "max_feed_grid_power": {
                 "name": "Max. Netz-Einspeiseleistung"

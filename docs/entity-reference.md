@@ -186,7 +186,7 @@ or under **Settings → Devices & Services → Jackery → your device → entit
 | PV Max Charge Power | `sensor.jackery_pv_max_charge_power` | `pvMaxChgPower` | |
 | Max System Output Power | `sensor.jackery_max_system_output_power` | `maxSysOutPw` | |
 | Max System Input Power | `sensor.jackery_max_system_input_power` | `maxSysInPw` | |
-| Off-Grid Switch Time | `sensor.jackery_off_grid_switch_time` | `offGridTime` | Seconds |
+| Off-Grid Auto Shutdown Time | `sensor.jackery_off_grid_switch_time` | `offGridTime` | Minutes |
 | Max Inverter Standby Power | `sensor.jackery_max_inverter_standby_power` | `maxInvStdPw` | |
 | Max Grid Standby Power | `sensor.jackery_max_grid_standby_power` | `maxGridStdPw` | |
 | Inverter Stack Input Power | `sensor.jackery_inverter_stack_input_power` | `stackInPw` | |
@@ -210,7 +210,7 @@ or under **Settings → Devices & Services → Jackery → your device → entit
 | Number | Max Grid Feed-in Limit | `number.jackery_max_grid_feed_in_limit` | `maxFeedGrid` | 0–2500 W — limits export to the **public electricity grid** (not house supply); app label "Einspeiseleistungsgrenze". Distinct from Max Feed-in Power (OnGrid) which limits the house AC bus. Only visible when the device is actually exporting to the grid; in Eigenverbrauch mode with near-zero net export the limit appears inactive. |
 | Switch | Auto Standby Allowed | `switch.jackery_auto_standby_allowed` | `isAutoStandby` | |
 | Switch | EPS Switch | `switch.jackery_eps_switch` | `swEps` | |
-| Switch | Off-Grid Fallback | `switch.jackery_off_grid_fallback` | `offGridDown` | Automatically activates EPS output on grid loss. Only effective when EPS Switch is off. |
+| Switch | Off-Grid Auto Shutdown | `switch.jackery_off_grid_fallback` | `offGridDown` | Automatic shutdown in off-grid operation (output below 25 W for the set time, manual power-on afterwards). Does **not** switch EPS on. Entity ID of existing installations keeps the old name. |
 | Switch | Storm Warning | `switch.jackery_storm_warning` | `wps` | Replaces the former sensor. Windows charge only while on. |
 | Calendar | Storm Warning | `calendar.jackery_storm_warning` | types 40–43 | One event per charging window |
 | Binary sensor | Storm Warning Running | `binary_sensor.jackery_storm_warning_running` | `status`, `wps` | Attributes `id`, `start`, `end` |
