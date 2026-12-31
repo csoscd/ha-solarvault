@@ -208,3 +208,24 @@ class TestMaxFeedInHardwareLimit:
         for bad in (0, -5, "x", None):
             entity._update_from_coordinator({"maxInvStdPw": bad, "maxOutPw": 800})
             assert entity._attr_native_max_value == 2500.0
+
+
+class TestMaxFeedGridHardwareLimit:
+    """Max Grid Feed-In Limit uses the same hardware limit as Max Feed-in Power (issue #44)."""
+
+    def _make(self):
+        return TestDynamicBoundsUpdate()._make_number("maxFeedGrid")
+
+    def test_default_limit_is_2500(self):
+        assert self._make()._attr_native_max_value == 2500.0
+
+    def test_pro_limit_1200_from_max_inv_std_pw(self):
+        entity = self._make()
+        entity._update_from_coordinator({"maxInvStdPw": 1200, "maxFeedGrid": 260})
+        assert entity._attr_native_max_value == 1200.0
+        assert entity._attr_native_value == 260.0
+
+    def test_invalid_limit_is_ignored(self):
+        entity = self._make()
+        entity._update_from_coordinator({"maxInvStdPw": 0, "maxFeedGrid": 800})
+        assert entity._attr_native_max_value == 2500.0

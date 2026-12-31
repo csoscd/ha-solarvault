@@ -322,3 +322,41 @@ def test_expansion_battery_null_values_do_not_overwrite_cache(coordinator):
     exp = coordinator._data_cache["expansion_batteries"][bp_sn]
     assert exp["inEgy"] == 196, "Null must not overwrite previously cached real value"
     assert exp["outEgy"] == 10, "Non-null update must be applied"
+
+
+# ---------------------------------------------------------------------------
+# Type 23 on the primary unit of a parallel system (issue #45)
+# ---------------------------------------------------------------------------
+
+def test_type23_system_ignored_after_packet_without_device_sn(coordinator):
+    """Primary unit: the packet without deviceSn is live, the "system" one an old snapshot."""
+    send(coordinator, TOPIC_EVENT, {"type": 23, "body": {"pvEgy": 38915, "batChgEgy": 54282}})
+    send(coordinator, TOPIC_EVENT, {"type": 23, "body": {"deviceSn": "system", "pvEgy": 38426, "batChgEgy": 54150}})
+    send(coordinator, TOPIC_EVENT, {"type": 23, "body": {"deviceSn": "system", "pvEgy": 38426, "batChgEgy": 54150}})
+    assert coordinator._data_cache["pvEgy"] == 38915
+    assert coordinator._data_cache["batChgEgy"] == 54282
+
+
+def test_type23_system_ignored_when_it_arrives_before_the_live_packet(coordinator):
+    """The decision does not depend on order or timing, only on the unit having sent unmarked packets."""
+    send(coordinator, TOPIC_EVENT, {"type": 23, "body": {"pvEgy": 100}})
+    # Later burst: the old snapshot arrives first and must not replace the live value ...
+    send(coordinator, TOPIC_EVENT, {"type": 23, "body": {"deviceSn": "system", "pvEgy": 90}})
+    assert coordinator._data_cache["pvEgy"] == 100
+    # ... and the live packet that follows is applied.
+    send(coordinator, TOPIC_EVENT, {"type": 23, "body": {"pvEgy": 110}})
+    assert coordinator._data_cache["pvEgy"] == 110
+
+
+def test_type23_system_only_unit_is_still_merged(coordinator):
+    """Secondary unit (and unaffected single units): only "system" packets, they stay valid."""
+    send(coordinator, TOPIC_EVENT, {"type": 23, "body": {"deviceSn": "system", "pvEgy": 500}})
+    send(coordinator, TOPIC_EVENT, {"type": 23, "body": {"deviceSn": "system", "pvEgy": 520}})
+    assert coordinator._data_cache["pvEgy"] == 520
+
+
+def test_type23_counter_may_decrease_after_reset(coordinator):
+    """No "ignore lower values" rule: a real reset of the live counters is accepted."""
+    send(coordinator, TOPIC_EVENT, {"type": 23, "body": {"pvEgy": 38915}})
+    send(coordinator, TOPIC_EVENT, {"type": 23, "body": {"pvEgy": 3}})
+    assert coordinator._data_cache["pvEgy"] == 3

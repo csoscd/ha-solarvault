@@ -6,9 +6,15 @@ name, choose **Install another version**, then restart Home Assistant.
 
 ---
 
-## 2.10.1 – 2026-12-26
+## 2.10.1 – 2026-12-31
 
 **Fixed**
+- Two SolarVaults in parallel mode (firmware 1.6.2): the energy counters of the primary unit jumped back and forth
+  between the current and an old value. The primary unit sends two counter sets; only the one without a device
+  serial number is current. The old one is now ignored for such a unit. Single units and the secondary unit are not
+  affected. Reported and traced by a community member.
+- The slider *Max Grid Feed-In Limit* now stops at the hardware limit of the device (1200 W on a SolarVault 3 Pro),
+  like *Max Feed-in Power (OnGrid)* already does.
 - The switch *Off-Grid Fallback* was described wrongly. It does not switch the EPS output on when the grid is lost.
   According to the Jackery app it shuts the system down in off-grid operation when the output stays below 25 W for
   the set time (2, 8, 12 or 24 hours); afterwards it has to be switched on manually. The switch is now called

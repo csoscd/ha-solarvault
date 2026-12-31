@@ -29,13 +29,16 @@ is accepted for damage to the device, loss of warranty, costs or any other conse
 
 ### What's new
 
-#### 2.10.1 – Off-Grid Auto Shutdown corrected
+#### 2.10.1 – Parallel mode counters, Off-Grid Auto Shutdown corrected
 
 - **Important:** the switch formerly called *Off-Grid Fallback* does **not** switch the EPS output on when the grid is
   lost. According to the Jackery app it shuts the system down in off-grid operation when the output stays below 25 W
   for the set time (2–24 h); you then have to switch it on manually. It is now called *Off-Grid Auto Shutdown*. If you
   enabled it as a kind of emergency power function, please check it. (Thanks to the community member who found this.)
 - The related sensor *Off-Grid Auto Shutdown Time* shows **minutes** (120 = 2 hours), not seconds.
+- Two SolarVaults in parallel mode (firmware 1.6.2): the energy counters of the primary unit no longer jump between
+  the current and an old value.
+- *Max Grid Feed-In Limit* now stops at the hardware limit of the device (1200 W on a SolarVault 3 Pro).
 
 - ⚠️ **Still important:** every change of a schedule or of the default output power is written to the flash memory of
   your SolarVault. Do not change them every few seconds or minutes. [Why](#do-not-write-too-often-flash-wear)

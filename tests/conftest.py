@@ -31,6 +31,7 @@ def coordinator():
     coord._poll_105_counter = 0
     coord._device_type = None
     coord._soft_ver = None
+    coord._type23_unmarked_seen = False
     coord._reauth_started = False
     coord._ever_received = False
     coord._lifecycle_active = False

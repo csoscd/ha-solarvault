@@ -64,6 +64,8 @@ NUMBERS: dict[str, dict[str, Any]] = {
     "maxFeedGrid": {
         "translation_key": "max_feed_grid_power",
         "min": 0, "max": 2500, "step": 10,
+        # Same hardware limit as maxOutPw (1200 W on a SolarVault 3 Pro, issue #44).
+        "max_key": "maxInvStdPw",
         "unit": UnitOfPower.WATT, "optimistic": True,
     },
 }

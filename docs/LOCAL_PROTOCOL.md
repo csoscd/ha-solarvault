@@ -195,6 +195,12 @@ factor of **×0.01** to convert to kWh.
 > **Observation (2026-09-17):** Each ~10-min cycle sends two consecutive packets for the main device —
 > first without `deviceSn`, then with `deviceSn="system"`. Both contain identical fields. The
 > no-`deviceSn` packet is handled via the existing fallback path.
+>
+> **Primary unit in parallel mode (issue #45, firmware 1.6.2, 2026-12-30):** the two packets are *not* identical
+> there. The packet without `deviceSn` carries the live counters, the `deviceSn="system"` packet (sent twice per
+> burst, same `ts`) an older snapshot. The secondary unit sends only `"system"` and those values are plausible.
+> The integration therefore ignores `"system"` packets of a unit once that unit has sent a packet without `deviceSn`.
+> A "lower value is ignored" rule would also block a real counter reset. Seen on one system only.
 
 ### 4.1 Main Device (`deviceSn="system"`)
 

@@ -1509,6 +1509,10 @@ class JackeryDataCoordinator:
         self._silence_issue_created: bool = False
         # True as soon as one valid message for this device SN was received
         self._ever_received: bool = False
+        # True once this unit has sent a type-23 counter packet WITHOUT deviceSn. On the primary
+        # unit of a parallel system only those packets are current; its deviceSn="system" packets
+        # carry an older snapshot (issue #45). Units that only send "system" are not affected.
+        self._type23_unmarked_seen: bool = False
         self.config_entry_id: str = ""  # set by async_setup_entry
         self._fork_version: str = "unknown"  # set by async_setup_entry from hass.data
 
@@ -1802,8 +1806,15 @@ class JackeryDataCoordinator:
                     is_expansion = dev_type_in_body == 1 and child_sn is not None
                     is_sn_only_expansion = device_sn_in_body is None and is_expansion
                     if (device_sn_in_body == "system" or device_sn_in_body is None) and not is_sn_only_expansion:
-                        # Merge into main device cache
-                        self._merge_normalized_cache(body)
+                        if device_sn_in_body is None:
+                            self._type23_unmarked_seen = True
+                        if device_sn_in_body == "system" and self._type23_unmarked_seen:
+                            # Primary unit in parallel mode: the "system" set is an old snapshot
+                            # (issue #45), the packet without deviceSn is the live one.
+                            _LOGGER.debug("Ignoring type-23 deviceSn=system packet: unit sends live counters without deviceSn")
+                        else:
+                            # Merge into main device cache
+                            self._merge_normalized_cache(body)
                     elif is_expansion:
                         # Expansion battery (e.g. BP2500) — not in type-101, store separately.
                         # Use child_sn (deviceSn or sn) so sn-only payloads are routed correctly.
