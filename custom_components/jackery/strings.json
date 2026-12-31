@@ -98,7 +98,7 @@
             "storm_warning": {"name": "Storm Warning"},
             "auto_standby_allowed": {"name": "Auto Standby Allowed"},
             "eps_switch": {"name": "EPS Switch"},
-            "off_grid_fallback": {"name": "Off-Grid Fallback"},
+            "off_grid_fallback": {"name": "Off-Grid Auto Shutdown"},
             "follow_meter_power": {"name": "Follow Meter Power"},
             "force_charge": {"name": "Forced Charging"}
         },
@@ -223,7 +223,7 @@
             "pv_max_charge_power": {"name": "PV Max Charge Power"},
             "max_system_output_power": {"name": "Max System Output Power"},
             "max_system_input_power": {"name": "Max System Input Power"},
-            "off_grid_time": {"name": "Off-Grid Switch Time"},
+            "off_grid_time": {"name": "Off-Grid Auto Shutdown Time"},
             "max_feed_grid_power": {"name": "Max Feed Grid Power"},
             "ct_3phase_import_total": {"name": "Grid Import Power"},
             "ct_3phase_export_total": {"name": "Grid Export Power"},

@@ -90,7 +90,7 @@ async def async_setup_entry(
             ),
             JackeryOptimisticSwitch(
                 key="offGridDown",
-                translation_key="off_grid_fallback",
+                translation_key="off_grid_fallback",  # name: Off-Grid Auto Shutdown (key kept for existing entities)
                 coordinator=coordinator,
                 config_entry_id=config_entry.entry_id,
             ),

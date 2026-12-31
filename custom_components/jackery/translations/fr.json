@@ -113,7 +113,7 @@
                 "name": "Sortie EPS"
             },
             "off_grid_fallback": {
-                "name": "Basculement de secours hors réseau"
+                "name": "Arrêt automatique hors réseau"
             },
             "follow_meter_power": {
                 "name": "Suivi de la puissance du compteur"
@@ -388,7 +388,7 @@
                 "name": "Puissance d’entrée maximale du système"
             },
             "off_grid_time": {
-                "name": "Délai de basculement hors réseau"
+                "name": "Délai d'arrêt automatique hors réseau"
             },
             "max_feed_grid_power": {
                 "name": "Puissance maximale d'injection réseau (système)"

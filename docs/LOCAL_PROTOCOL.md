@@ -195,6 +195,12 @@ factor of **×0.01** to convert to kWh.
 > **Observation (2026-09-17):** Each ~10-min cycle sends two consecutive packets for the main device —
 > first without `deviceSn`, then with `deviceSn="system"`. Both contain identical fields. The
 > no-`deviceSn` packet is handled via the existing fallback path.
+>
+> **Primary unit in parallel mode (issue #45, firmware 1.6.2, 2026-12-30):** the two packets are *not* identical
+> there. The packet without `deviceSn` carries the live counters, the `deviceSn="system"` packet (sent twice per
+> burst, same `ts`) an older snapshot. The secondary unit sends only `"system"` and those values are plausible.
+> The integration therefore ignores `"system"` packets of a unit once that unit has sent a packet without `deviceSn`.
+> A "lower value is ignored" rule would also block a real counter reset. Seen on one system only.
 
 ### 4.1 Main Device (`deviceSn="system"`)
 
@@ -271,8 +277,8 @@ Response to a type-105 poll request. Contains additional fields not in type-2.
 | `defaultPw` | Fallback output power for Custom mode (W); writable |
 | `energyPlanPw` | Active schedule output power (mirrors `defaultPw` when no schedule active; read-only) |
 | `isFollowMeterPw` | Follow-meter sub-mode within workModel=4: `1`=on, `0`=off; writable |
-| `offGridDown` | Off-grid fallback enable: `1`=on, `0`=off; writable |
-| `offGridTime` | Off-grid fallback delay in seconds (read-only, `120` on SV3 Pro Max) |
+| `offGridDown` | Automatic shutdown in off-grid operation: `1`=on, `0`=off; writable. Does **not** switch the EPS output on (tested by a community member, 2026-12-26: EPS off + `offGridDown` on + grid lost = no output). Firmware 1.6.0 (static analysis): bit 5 of `funcEnable`, idle check with reason `work idle`. The app describes it as: in off-grid operation the system switches off when the output power stays below 25 W for the set time, manual power-on needed afterwards. Physical effect not verified |
+| `offGridTime` | Time for the automatic off-grid shutdown in **minutes** (`120` = 2 h on SV3 Pro Max; the app offers 2, 8, 12, 24 h). Writing via cmd=5 got no acknowledgement; other ways (type 108 / cmd 121) not tested |
 | `standbyPw` | Standby power consumption (W) |
 | `pvMaxChgPower` | Max PV charge power (dynamic: 0 when no PV active, 4000 W with 4 strings) |
 | `maxSysOutPw` | Max system output power — mirrors `maxOutPw` setting |
@@ -429,7 +435,7 @@ Device acknowledges successful writes with a `cmd=107` response.
 | `workModel` | int | Operating mode (see §9) |
 | `defaultPw` | W | Default output power for Custom mode |
 | `isFollowMeterPw` | 0/1 | Follow-meter sub-mode within workModel=4 |
-| `offGridDown` | 0/1 | Off-grid fallback enable |
+| `offGridDown` | 0/1 | Automatic shutdown in off-grid operation (see §6 table) |
 | `wps` | 0/1 | Storm warning setting (§8.6) |
 
 ### 8.2 Sub-device Switch (type 103)

@@ -47,3 +47,12 @@ def test_sensor_shows_the_system_value(coordinator):
     sensor.async_write_ha_state = lambda: None
     sensor._update_from_coordinator({"systemBatInPw": 1420, "batInPw": 500})
     assert sensor._attr_native_value == 1420
+
+
+def test_off_grid_time_unit_is_minutes():
+    """offGridTime is stored in minutes (120 = 2 h), see docs/LOCAL_PROTOCOL.md."""
+    from homeassistant.const import UnitOfTime
+
+    from custom_components.jackery.sensor import SENSORS
+
+    assert SENSORS["off_grid_time"]["unit"] == UnitOfTime.MINUTES
